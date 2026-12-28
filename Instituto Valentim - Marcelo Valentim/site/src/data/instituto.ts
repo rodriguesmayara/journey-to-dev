@@ -314,6 +314,13 @@ export const COURSES: Course[] = [
 
 export const INSTITUTO_TESTIMONIALS = [
   {
+    name: "Lucas Jesus",
+    username: "@Lucas.jesus.3958",
+    body: "O teclado é meu lugar de encontro com Deus. Cada nota me traz uma paz que silencia o barulho do mundo e acalma o que há dentro de mim.",
+    country: "🎹 Teclado",
+    img: "/fotos/depoimentos/lucas-jesus.jpg",
+  },
+  {
     name: "Beatriz Almeida",
     username: "@bia.almeidapiano",
     body: "Eu achava que precisava de meses só lendo partitura antes de tocar algo bonito, e o Marcelo mostrou o oposto desde a primeira semana.",
@@ -335,11 +342,11 @@ export const INSTITUTO_TESTIMONIALS = [
     img: "/fotos/artistas/retrato-2-teo.webp",
   },
   {
-    name: "Camila Rocha",
-    username: "@camilarocha.voz",
-    body: "Aprendi a apoiar a respiração e cuidar da voz sem forçar a garganta, mesmo nos dias mais corridos.",
+    name: "Aluna de Canto",
+    username: "@institutovalentimensinomusical",
+    body: "As aulas me ajudaram a destravar e perder a vergonha de cantar. Hoje me sinto muito mais confiante e segura.",
     country: "🎤 Canto",
-    img: "/fotos/artistas/retrato-3-dora.webp",
+    img: "/fotos/depoimentos/aluna-canto.jpg",
   },
   {
     name: "Larissa Campos",
@@ -347,13 +354,6 @@ export const INSTITUTO_TESTIMONIALS = [
     body: "A mentoria ajudou a estruturar setlist, dinâmica de palco e segurança vocal para apresentações maiores.",
     country: "🌟 Progressão de artistas",
     img: "/fotos/artistas/retrato-5-nina.webp",
-  },
-  {
-    name: "Douglas Ferreira",
-    username: "@douglas.teclas",
-    body: "Saí do tocar de ouvido no improviso para entender acordes, timbres e condução de verdade nas aulas ao vivo.",
-    country: "🎹 Teclado",
-    img: "/fotos/artistas/retrato-7-fervo.webp",
   },
   {
     name: "Tiago Oliveira",
@@ -398,11 +398,11 @@ export const INSTITUTO_TESTIMONIALS = [
     img: "/fotos/artistas/retrato-7-fervo.webp",
   },
   {
-    name: "Patrícia Mendes",
-    username: "@patymendes.music",
-    body: "As aulas semanais são diretas ao ponto e os vícios que eu tinha na mão esquerda sumiram bem rápido.",
+    name: "Aluno de Teclado",
+    username: "@institutovalentimensinomusical",
+    body: "As aulas são bem produtivas, descontraídas e muito boas para quem tá começando, no intermediário e avançado, tanto na teoria quanto na prática. Com exercícios simples, que fazem a maior diferença no aprendizado.",
     country: "🎹 Teclado",
-    img: "/fotos/artistas/retrato-3-dora.webp",
+    img: "/fotos/depoimentos/aluno-teclado.jpg",
   },
   {
     name: "Rafael Nogueira",

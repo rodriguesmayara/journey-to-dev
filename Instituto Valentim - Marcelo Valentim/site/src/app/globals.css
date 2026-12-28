@@ -1,0 +1,213 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Gambarino";
+  src: url("/fonts/gambarino-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Golos Text";
+  src: url("/fonts/golos-text.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Rammetto One";
+  src: url("/fonts/rammetto-one-400.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================================================
+   EDITORIAL THEME — Instituto Valentim
+   ============================================================================ */
+:root,
+[data-theme="chill"] {
+  --papel: #e9dfc8;
+  --papel-suave: #e2d6bc;
+  --tinta: #1d1915;
+  --tinta-suave: #51483f;
+  --escuro: #1a1f18;
+  --abertura: #1b1c17;
+  --vinho: #3d1c16;
+  --creme: #efe6ce;
+  --creme-suave: rgba(239, 230, 206, 0.78);
+  --marca: #4e6a44;
+  --destaque: #a98447;
+  --acento-2: #8a4a3a;
+  --acento-3: #b0663a;
+  --acento-4: #4a6570;
+  --fogo-brasa: #92231d;
+  --fogo-laranja: #e2561f;
+  --fogo-salmao: #ee8a63;
+  --fogo-amarelo: #f2bc55;
+  --borda-clara: rgba(29, 25, 21, 0.14);
+  --borda-escura: rgba(239, 230, 206, 0.18);
+  --raio: 18px;
+}
+
+@layer base {
+  html {
+    background-color: var(--abertura);
+    color: var(--tinta);
+    font-family: "Golos Text", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: var(--papel);
+    color: var(--tinta);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: "Gambarino", Georgia, serif;
+    letter-spacing: -0.02em;
+  }
+
+  main p,
+  main li {
+    text-align: justify;
+  }
+
+  .font-selos {
+    font-family: "Rammetto One", "Gambarino", serif;
+  }
+}
+
+/* Film grain overlay */
+.grain-overlay {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  opacity: 0.045;
+  background-image: radial-gradient(rgba(29, 25, 21, 0.7) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+}
+
+/* Editorial pill buttons */
+.pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.7rem 1.45rem;
+  border-radius: 9999px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: transform 250ms ease, background-color 250ms ease, color 250ms ease, border-color 250ms ease;
+}
+
+.pill-btn:hover {
+  transform: translateY(-1px);
+}
+
+.pill-btn-dark {
+  background-color: var(--escuro);
+  color: var(--creme);
+  border: 1px solid var(--borda-escura);
+}
+
+.pill-btn-dark:hover {
+  background-color: var(--marca);
+  border-color: var(--marca);
+}
+
+.pill-btn-light {
+  background-color: var(--creme);
+  color: var(--tinta);
+  border: 1px solid var(--borda-clara);
+}
+
+.pill-btn-light:hover {
+  background-color: var(--destaque);
+  color: var(--escuro);
+  border-color: var(--destaque);
+}
+
+.pill-btn-accent {
+  background-color: var(--fogo-salmao);
+  color: var(--escuro);
+  border: 1px solid transparent;
+}
+
+.pill-btn-accent:hover {
+  filter: brightness(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .pill-btn {
+    transition: none;
+  }
+}
+
+/* Integra as cores do Palco de Instrumentos (SushiConveyorMenu) às paletas do Instituto */
+.ivem-conveyor [data-scm-theme="dark"] {
+  --scm-bg: var(--vinho);
+  --scm-fg: var(--creme);
+  --scm-card: var(--escuro);
+  --scm-card-fg: var(--creme);
+  --scm-border: var(--borda-escura);
+  --scm-belt: #3b2419;
+  --scm-belt-side: #24140d;
+  --scm-rail: #a98447;
+  --scm-island: #4b2d1f;
+  --scm-island-low: #2d1810;
+  --scm-island-wall: #1d100a;
+}
+
+.ivem-conveyor .scm-centerpiece {
+  position: absolute;
+  transform: translate(-50%, -84%);
+  pointer-events: none;
+  user-select: none;
+}
+
+@keyframes ivem-stage-sway {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.8deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(0.8deg);
+  }
+}
+
+.ivem-marcelo-stage {
+  animation: ivem-stage-sway 4.4s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ivem-marcelo-stage {
+    animation: none;
+  }
+}
+
+/* Remove o prato circular por baixo dos instrumentos 3D, deixando apenas o instrumento no palco */
+.ivem-conveyor .scm-placeholder,
+.ivem-conveyor .scm-ring,
+.ivem-conveyor .scm-plate-shadow,
+[data-dish-dialog] .scm-figure-ring {
+  display: none;
+}
+
+.ivem-conveyor .scm-plate-img {
+  object-fit: contain;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+}

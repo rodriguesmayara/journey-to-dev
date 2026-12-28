@@ -1,0 +1,62 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1793570973044,
+      "tag": "0000_migration",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794143419891,
+      "tag": "0001_student_plans_and_finance",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794147190834,
+      "tag": "0002_delete_student_completely",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794367458991,
+      "tag": "0003_prevent_lesson_schedule_conflicts",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794791786408,
+      "tag": "0004_student_photos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794793048316,
+      "tag": "0005_allow_group_lessons_same_slot",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794794555788,
+      "tag": "0006_restrict_access_and_developer",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798323688377,
+      "tag": "0007_student_portal_and_materials_apply",
+      "breakpoints": true
+    }
+  ]
+}

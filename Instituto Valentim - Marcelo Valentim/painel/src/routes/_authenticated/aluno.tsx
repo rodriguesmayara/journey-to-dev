@@ -1,0 +1,745 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMemo, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  BookOpen,
+  CalendarDays,
+  CheckCircle2,
+  Circle,
+  ExternalLink,
+  Eye,
+  ListChecks,
+  LogOut,
+  MessageCircle,
+  Search,
+  Wallet,
+} from "lucide-react";
+import logoValentim from "@/assets/logo-ivem.png";
+import type { Database } from "@/integrations/supabase/types";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  STATUS_LABEL,
+  assignmentsQuery,
+  brl,
+  lessonsQuery,
+  materialsQuery,
+  myStudentLessonsQuery,
+  myStudentProfileQuery,
+  paymentsQuery,
+  studentsQuery,
+  useSave,
+  type Assignment,
+  type Material,
+  type Payment,
+  type Student,
+} from "@/lib/data";
+import { PLANS, type PlanType } from "@/lib/plans";
+import { StudentAvatar } from "@/lib/avatar";
+import { InstituteSiteBanner } from "@/components/InstituteSiteBanner";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { cn } from "@/lib/utils";
+
+export const Route = createFileRoute("/_authenticated/aluno")({
+  head: () => ({
+    meta: [
+      { title: "Meu Painel — Instituto Valentim" },
+      {
+        name: "description",
+        content:
+          "Acompanhe suas próximas aulas, anotações do professor, lições de casa, materiais e mensalidades.",
+      },
+    ],
+  }),
+  validateSearch: (search: Record<string, unknown>): { alunoId?: string | undefined } =>
+    typeof search["alunoId"] === "string" ? { alunoId: search["alunoId"] } : {},
+  loader: async ({ context }) => {
+    if (context.role === "professor") {
+      await Promise.all([
+        context.queryClient.ensureQueryData(studentsQuery),
+        context.queryClient.ensureQueryData(lessonsQuery),
+        context.queryClient.ensureQueryData(assignmentsQuery),
+        context.queryClient.ensureQueryData(materialsQuery),
+        context.queryClient.ensureQueryData(paymentsQuery),
+      ]);
+      return;
+    }
+    await Promise.all([
+      context.queryClient.ensureQueryData(myStudentProfileQuery),
+      context.queryClient.ensureQueryData(myStudentLessonsQuery),
+      context.queryClient.ensureQueryData(assignmentsQuery),
+      context.queryClient.ensureQueryData(materialsQuery),
+      context.queryClient.ensureQueryData(paymentsQuery),
+    ]);
+  },
+  component: AlunoPainelRoute,
+});
+
+const ALUNO_NAV = [
+  { value: "aulas", label: "Aulas", icon: CalendarDays },
+  { value: "licoes", label: "Lições", icon: ListChecks },
+  { value: "materiais", label: "Materiais", icon: BookOpen },
+  { value: "mensalidades", label: "Mensalidades", icon: Wallet },
+] as const;
+
+type AlunoTab = (typeof ALUNO_NAV)[number]["value"];
+
+type AlunoLesson = Omit<
+  Database["public"]["Functions"]["get_my_lessons"]["Returns"][number],
+  "progress_score"
+> & { progress_score: number | null };
+
+function AlunoPainelRoute() {
+  const { role } = Route.useRouteContext();
+  const { alunoId } = Route.useSearch();
+  if (role === "professor") {
+    return <ProfessorAsStudentView alunoId={alunoId} />;
+  }
+  return <RealStudentView />;
+}
+
+function RealStudentView() {
+  const { data: student } = useSuspenseQuery(myStudentProfileQuery);
+  const { data: lessons } = useSuspenseQuery(myStudentLessonsQuery);
+  const { data: assignments } = useSuspenseQuery(assignmentsQuery);
+  const { data: materials } = useSuspenseQuery(materialsQuery);
+  const { data: payments } = useSuspenseQuery(paymentsQuery);
+
+  const toggleAssignment = useSave<Assignment>("assignments", (item) =>
+    supabase
+      .from("assignments")
+      .update({
+        completed: !item.completed,
+        completed_at: !item.completed ? new Date().toISOString() : null,
+      })
+      .eq("id", item.id),
+  );
+
+  return (
+    <AlunoPortalView
+      student={student}
+      lessons={lessons}
+      assignments={assignments}
+      materials={materials}
+      payments={payments}
+      onToggleAssignment={(item) =>
+        toggleAssignment.mutate(item, {
+          onError: () => toast.error("Não foi possível atualizar a lição."),
+        })
+      }
+    />
+  );
+}
+
+function ProfessorAsStudentView({ alunoId }: { alunoId?: string | undefined }) {
+  const nav = useNavigate();
+  const { data: students } = useSuspenseQuery(studentsQuery);
+  const { data: allLessons } = useSuspenseQuery(lessonsQuery);
+  const { data: allAssignments } = useSuspenseQuery(assignmentsQuery);
+  const { data: allMaterials } = useSuspenseQuery(materialsQuery);
+  const { data: allPayments } = useSuspenseQuery(paymentsQuery);
+
+  const sortedStudents = useMemo(
+    () => [...students].sort((a, b) => Number(b.active) - Number(a.active)),
+    [students],
+  );
+  const student =
+    sortedStudents.find((s) => s.id === alunoId) ?? sortedStudents[0] ?? null;
+
+  const lessons = useMemo(
+    () => (student ? allLessons.filter((l) => l.student_id === student.id) : []),
+    [allLessons, student],
+  );
+  const assignments = useMemo(
+    () => (student ? allAssignments.filter((a) => a.student_id === student.id) : []),
+    [allAssignments, student],
+  );
+  const payments = useMemo(
+    () => (student ? allPayments.filter((p) => p.student_id === student.id) : []),
+    [allPayments, student],
+  );
+  const materials = useMemo(() => {
+    if (!student) return [];
+    const studentInsts = [
+      student.instrument,
+      ...(student.instruments ?? []),
+    ].map((i) => i.toLowerCase());
+    return allMaterials.filter(
+      (m) =>
+        m.active &&
+        (m.is_public ||
+          m.instrument.toLowerCase() === "geral" ||
+          studentInsts.includes(m.instrument.toLowerCase())),
+    );
+  }, [allMaterials, student]);
+
+  const previewBar = (
+    <div className="border-b border-accent/30 bg-accent/10 px-4 py-2.5 lg:px-8">
+      <div className="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-medium">
+          <span className="inline-flex items-center gap-1.5 text-accent">
+            <Eye className="size-4" />
+            Visualizando como aluno:
+          </span>
+          {student ? (
+            <Select
+              value={student.id}
+              onValueChange={(id) =>
+                nav({ to: "/aluno", search: { alunoId: id }, replace: true })
+              }
+            >
+              <SelectTrigger className="h-8 w-56 bg-background text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sortedStudents.map((s) => (
+                  <SelectItem key={s.id} value={s.id}>
+                    {s.name} ({s.instrument})
+                    {!s.active ? " · inativo" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <span className="text-muted-foreground">Nenhum aluno cadastrado</span>
+          )}
+        </div>
+        <Button asChild variant="outline" size="sm" className="h-8 text-xs">
+          <Link to="/painel">
+            <ArrowLeft className="size-3.5" />
+            Voltar ao painel
+          </Link>
+        </Button>
+      </div>
+    </div>
+  );
+
+  return (
+    <AlunoPortalView
+      student={student}
+      lessons={lessons}
+      assignments={assignments}
+      materials={materials}
+      payments={payments}
+      previewBar={previewBar}
+      onToggleAssignment={() =>
+        toast.info("Modo visualização: alterações de lição ficam desativadas.")
+      }
+    />
+  );
+}
+
+function AlunoPortalView({
+  student,
+  lessons,
+  assignments,
+  materials,
+  payments,
+  previewBar,
+  onToggleAssignment,
+}: {
+  student: Student | null;
+  lessons: AlunoLesson[];
+  assignments: Assignment[];
+  materials: Material[];
+  payments: Payment[];
+  previewBar?: ReactNode;
+  onToggleAssignment: (item: Assignment) => void;
+}) {
+  const [tab, setTab] = useState<AlunoTab>("aulas");
+  const [searchMaterial, setSearchMaterial] = useState("");
+  const qc = useQueryClient();
+  const nav = useNavigate();
+
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
+    nav({ to: "/auth", replace: true });
+  }
+
+  const now = new Date();
+  const upcomingLessons = useMemo(
+    () => lessons.filter((l) => l.status === "agendada" && new Date(l.starts_at) >= now),
+    [lessons, now],
+  );
+  const pastLessons = useMemo(
+    () =>
+      [...lessons].filter((l) => new Date(l.starts_at) < now || l.status !== "agendada").reverse(),
+    [lessons, now],
+  );
+  const nextLesson = upcomingLessons[0] ?? null;
+
+  const pendingAssignments = assignments.filter((a) => !a.completed);
+  const filteredMaterials = useMemo(() => {
+    const q = searchMaterial.trim().toLowerCase();
+    if (!q) return materials;
+    return materials.filter((m) =>
+      `${m.title} ${m.instrument} ${m.kind} ${m.level} ${m.description}`.toLowerCase().includes(q),
+    );
+  }, [materials, searchMaterial]);
+
+  const studentInstruments = student?.instruments?.length
+    ? student.instruments.join(", ")
+    : student?.instrument || "Música";
+
+  return (
+    <div className="min-h-screen lg:grid lg:grid-cols-[240px_1fr]">
+      <aside className="sticky top-0 hidden h-screen flex-col bg-sidebar p-4 text-sidebar-foreground lg:flex">
+        <div className="flex items-center gap-2 px-2 py-3">
+          <img
+            src={logoValentim}
+            alt="Logo Instituto Valentim"
+            className="size-10 rounded-full bg-card"
+            width={40}
+            height={40}
+          />
+          <div className="leading-tight">
+            <div className="font-display font-bold">Instituto Valentim</div>
+            <div className="text-xs text-sidebar-foreground/70">Painel do aluno</div>
+          </div>
+        </div>
+        <nav className="mt-6 flex-1 space-y-1">
+          {ALUNO_NAV.map((item) => (
+            <button
+              key={item.value}
+              onClick={() => setTab(item.value)}
+              className={cn(
+                "flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-sm transition",
+                tab === item.value
+                  ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
+                  : "hover:bg-sidebar-accent",
+              )}
+            >
+              <span className="flex items-center gap-3">
+                <item.icon className="size-4" />
+                {item.label}
+              </span>
+              {item.value === "licoes" && pendingAssignments.length > 0 && (
+                <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-accent-foreground">
+                  {pendingAssignments.length}
+                </span>
+              )}
+            </button>
+          ))}
+        </nav>
+        <div className="space-y-2 border-t border-sidebar-border pt-3">
+          <InstituteSiteBanner variant="sidebar" />
+          <a
+            href="https://wa.me/5511966899665"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-whatsapp hover:bg-sidebar-accent"
+          >
+            <MessageCircle className="size-4" />
+            Falar com professor
+          </a>
+          <button
+            onClick={signOut}
+            className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-sidebar-accent"
+          >
+            <LogOut className="size-4" />
+            Sair
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 pb-24 lg:pb-10">
+        {previewBar}
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur lg:px-8">
+          <div className="flex items-center gap-3">
+            <StudentAvatar
+              name={student?.name ?? "Aluno"}
+              path={student?.photo_url ?? null}
+              className="size-10"
+            />
+            <div>
+              <h1 className="font-display text-lg font-bold leading-tight">
+                Olá, {student?.name?.split(" ")[0] ?? "aluno"}
+              </h1>
+              <p className="text-xs text-muted-foreground">
+                {studentInstruments} · Professor Marcelo Valentim
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              asChild
+              variant="outline"
+              size="sm"
+              className="border-whatsapp/40 text-whatsapp hover:text-whatsapp lg:hidden"
+            >
+              <a href="https://wa.me/5511966899665" target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="size-4" />
+                WhatsApp
+              </a>
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={signOut}
+              aria-label="Sair"
+              className="lg:hidden"
+            >
+              <LogOut className="size-4" />
+            </Button>
+          </div>
+        </header>
+
+        <main className="mx-auto max-w-4xl px-4 py-6 lg:px-8">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as AlunoTab)}>
+            <TabsContent value="aulas" className="space-y-6">
+              {nextLesson ? (
+                <div className="rounded-2xl border border-accent/40 bg-card p-5 shadow-[var(--shadow-xs)]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-accent">
+                    Próxima aula
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-display text-2xl font-bold capitalize">
+                        {new Date(nextLesson.starts_at).toLocaleDateString("pt-BR", {
+                          weekday: "long",
+                          day: "2-digit",
+                          month: "long",
+                        })}
+                      </p>
+                      <p className="mt-0.5 text-sm text-muted-foreground">
+                        Às{" "}
+                        {new Date(nextLesson.starts_at).toLocaleTimeString("pt-BR", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}{" "}
+                        · {nextLesson.duration_min} min
+                        {nextLesson.topic ? ` · ${nextLesson.topic}` : ""}
+                      </p>
+                    </div>
+                    <Badge className="bg-status-scheduled text-status-scheduled-foreground border-0">
+                      Confirmada
+                    </Badge>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">
+                  Nenhuma aula futura agendada no momento. Se precisar marcar ou reagendar, fale com
+                  o professor pelo WhatsApp.
+                </div>
+              )}
+
+              {upcomingLessons.length > 1 && (
+                <section className="space-y-3">
+                  <h2 className="font-semibold">Próximos horários</h2>
+                  <div className="space-y-2">
+                    {upcomingLessons.slice(1).map((l) => (
+                      <div
+                        key={l.id}
+                        className="flex items-center justify-between rounded-xl border bg-card p-3.5 text-sm"
+                      >
+                        <div>
+                          <span className="font-medium capitalize">
+                            {new Date(l.starts_at).toLocaleDateString("pt-BR", {
+                              weekday: "short",
+                              day: "2-digit",
+                              month: "2-digit",
+                            })}
+                          </span>{" "}
+                          às{" "}
+                          {new Date(l.starts_at).toLocaleTimeString("pt-BR", {
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                          {l.topic && (
+                            <span className="ml-2 text-muted-foreground">· {l.topic}</span>
+                          )}
+                        </div>
+                        <span className="text-xs text-muted-foreground">{l.duration_min} min</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+
+              <section className="space-y-3">
+                <h2 className="font-semibold">Histórico e anotações do professor</h2>
+                {pastLessons.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">
+                    Suas aulas realizadas e anotações compartilhadas aparecerão aqui.
+                  </p>
+                ) : (
+                  <div className="space-y-3">
+                    {pastLessons.map((l) => (
+                      <div
+                        key={l.id}
+                        className="rounded-xl border bg-card p-4 shadow-[var(--shadow-xs)]"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-sm font-semibold capitalize">
+                            {new Date(l.starts_at).toLocaleDateString("pt-BR", {
+                              day: "2-digit",
+                              month: "long",
+                              year: "numeric",
+                            })}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            {l.progress_score && (
+                              <span className="text-xs text-accent">
+                                {"★".repeat(l.progress_score)}
+                              </span>
+                            )}
+                            <Badge variant="secondary">{STATUS_LABEL[l.status]}</Badge>
+                          </div>
+                        </div>
+                        {l.topic && <p className="mt-1.5 text-sm font-medium">{l.topic}</p>}
+                        {l.shared_notes && (
+                          <div className="mt-2 rounded-lg bg-muted/60 p-3 text-sm text-foreground">
+                            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              Anotação do professor
+                            </span>
+                            <p className="mt-1 whitespace-pre-line">{l.shared_notes}</p>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </TabsContent>
+
+            <TabsContent value="licoes" className="space-y-4">
+              <div>
+                <h2 className="font-display text-xl font-bold">Lições de casa</h2>
+                <p className="text-sm text-muted-foreground">
+                  Exercícios e músicas indicadas pelo professor para sua prática semanal.
+                </p>
+              </div>
+              {assignments.length === 0 ? (
+                <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                  Nenhuma lição de casa cadastrada por enquanto.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {assignments.map((a) => (
+                    <div
+                      key={a.id}
+                      className={cn(
+                        "rounded-xl border bg-card p-4 transition",
+                        a.completed && "opacity-70",
+                      )}
+                    >
+                      <div className="flex items-start gap-3">
+                        <button
+                          type="button"
+                          onClick={() => onToggleAssignment(a)}
+                          aria-label={
+                            a.completed
+                              ? "Desmarcar lição como concluída"
+                              : "Marcar lição como concluída"
+                          }
+                          className="mt-0.5 shrink-0 text-accent"
+                        >
+                          {a.completed ? (
+                            <CheckCircle2 className="size-5" />
+                          ) : (
+                            <Circle className="size-5" />
+                          )}
+                        </button>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className={cn("font-semibold", a.completed && "line-through")}>
+                              {a.title}
+                            </h3>
+                            {a.due_date && (
+                              <span className="text-xs text-muted-foreground">
+                                Até {new Date(a.due_date + "T12:00").toLocaleDateString("pt-BR")}
+                              </span>
+                            )}
+                          </div>
+                          {a.instructions && (
+                            <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">
+                              {a.instructions}
+                            </p>
+                          )}
+                          {a.material_url && (
+                            <a
+                              href={a.material_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
+                            >
+                              Abrir material de apoio
+                              <ExternalLink className="size-3.5" />
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="materiais" className="space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="font-display text-xl font-bold">Materiais do seu instrumento</h2>
+                  <p className="text-sm text-muted-foreground">
+                    Partituras, cifras, áudios e vídeos selecionados para {studentInstruments}.
+                  </p>
+                </div>
+                <div className="relative w-full sm:w-64">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    value={searchMaterial}
+                    onChange={(e) => setSearchMaterial(e.target.value)}
+                    placeholder="Buscar material..."
+                    className="pl-9"
+                  />
+                </div>
+              </div>
+
+              {filteredMaterials.length === 0 ? (
+                <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                  Nenhum material encontrado para este filtro.
+                </div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {filteredMaterials.map((m) => (
+                    <div
+                      key={m.id}
+                      className="flex flex-col justify-between rounded-xl border bg-card p-4 shadow-[var(--shadow-xs)]"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <Badge variant="secondary">{m.instrument}</Badge>
+                          <Badge variant="outline">{m.kind}</Badge>
+                          <Badge variant="outline">{m.level}</Badge>
+                        </div>
+                        <h3 className="mt-2 font-semibold">{m.title}</h3>
+                        {m.description && (
+                          <p className="mt-1 text-sm text-muted-foreground">{m.description}</p>
+                        )}
+                      </div>
+                      <Button asChild size="sm" className="mt-4 w-full">
+                        <a href={m.url} target="_blank" rel="noopener noreferrer">
+                          Acessar material
+                          <ExternalLink className="size-3.5" />
+                        </a>
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="mensalidades" className="space-y-4">
+              <div>
+                <h2 className="font-display text-xl font-bold">Meu plano e mensalidades</h2>
+                <p className="text-sm text-muted-foreground">
+                  Resumo do seu plano atual e histórico de pagamentos.
+                </p>
+              </div>
+
+              {student && (
+                <div className="rounded-xl border bg-card p-4 text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="text-xs text-muted-foreground">Plano atual</span>
+                      <p className="font-semibold">
+                        {PLANS[student.plan_type as PlanType]?.label ?? student.plan_type}
+                      </p>
+                    </div>
+                    {student.plan_value > 0 && (
+                      <div className="text-right">
+                        <span className="text-xs text-muted-foreground">Valor</span>
+                        <p className="font-semibold">{brl(Number(student.plan_value))}</p>
+                      </div>
+                    )}
+                  </div>
+                  {student.payment_day && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Dia combinado para pagamento: todo dia {student.payment_day}.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {payments.length === 0 ? (
+                <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                  Nenhum lançamento financeiro registrado ainda.
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {payments.map((p) => {
+                    const paid = Boolean(p.paid_at);
+                    return (
+                      <div
+                        key={p.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm"
+                      >
+                        <div>
+                          <p className="font-semibold">{p.description || "Mensalidade"}</p>
+                          <p className="text-xs text-muted-foreground">
+                            Vencimento:{" "}
+                            {new Date(p.due_date + "T12:00").toLocaleDateString("pt-BR")}
+                            {p.paid_at &&
+                              ` · Pago em ${new Date(p.paid_at + "T12:00").toLocaleDateString(
+                                "pt-BR",
+                              )}`}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <span className="font-semibold">{brl(Number(p.amount))}</span>
+                          <Badge
+                            className={cn(
+                              "border-0",
+                              paid
+                                ? "bg-status-present text-status-present-foreground"
+                                : "bg-warning text-warning-foreground",
+                            )}
+                          >
+                            {paid ? "Pago" : "Em aberto"}
+                          </Badge>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
+          <InstituteSiteBanner variant="inline" className="mt-6 lg:hidden" />
+        </main>
+      </div>
+
+      {/* Navegação mobile fixa */}
+      <nav
+        aria-label="Menu do aluno"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur lg:hidden"
+      >
+        {ALUNO_NAV.map((item) => (
+          <button
+            key={item.value}
+            onClick={() => setTab(item.value)}
+            className={cn(
+              "flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-medium",
+              tab === item.value ? "text-accent" : "text-muted-foreground",
+            )}
+          >
+            <item.icon className="size-4" />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}

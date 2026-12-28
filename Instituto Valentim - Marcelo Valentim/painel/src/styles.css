@@ -1,0 +1,212 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-success: var(--success);
+  --color-status-present: var(--status-present);
+  --color-status-present-foreground: var(--status-present-foreground);
+  --color-status-scheduled: var(--status-scheduled);
+  --color-status-scheduled-foreground: var(--status-scheduled-foreground);
+  --color-status-absent: var(--status-absent);
+  --color-status-absent-foreground: var(--status-absent-foreground);
+  --color-status-cancelled: var(--status-cancelled);
+  --color-status-cancelled-foreground: var(--status-cancelled-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-success-foreground: var(--success-foreground);
+  --color-whatsapp: var(--whatsapp);
+  --color-whatsapp-foreground: var(--whatsapp-foreground);
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-sans: "DM Sans", Arial, sans-serif;
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  --radius: 0.75rem;
+  /* Instituto Valentim: mist #f4f7fb, navy #111b43, blue #0878b9, magenta #d50087, gold #ffd400 */
+  --background: oklch(0.982 0.005 85);
+  --foreground: oklch(0.24 0.077 269.3);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.077 269.3);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.077 269.3);
+  --primary: oklch(0.24 0.077 269.3);
+  --primary-foreground: oklch(0.975 0.006 255.5);
+  --secondary: oklch(0.881 0.181 94);
+  --secondary-foreground: oklch(0.24 0.077 269.3);
+  --muted: oklch(0.94 0.012 250);
+  --muted-foreground: oklch(0.48 0.04 255);
+  --accent: oklch(0.573 0.238 351.9);
+  --accent-foreground: oklch(0.99 0 0);
+  --success: oklch(0.6 0.13 165);
+  --status-present: oklch(0.95 0.05 165);
+  --status-present-foreground: oklch(0.38 0.09 165);
+  --status-scheduled: oklch(0.94 0.035 245);
+  --status-scheduled-foreground: oklch(0.38 0.11 250);
+  --status-absent: oklch(0.94 0.04 25);
+  --status-absent-foreground: oklch(0.45 0.16 27);
+  --status-cancelled: oklch(0.94 0.004 80);
+  --status-cancelled-foreground: oklch(0.45 0.01 80);
+  --warning: oklch(0.95 0.07 90);
+  --warning-foreground: oklch(0.45 0.1 75);
+  --success-foreground: oklch(0.99 0 0);
+  --whatsapp: oklch(0.62 0.16 150);
+  --whatsapp-foreground: oklch(0.99 0 0);
+  --destructive: oklch(0.58 0.2 27);
+  --destructive-foreground: oklch(0.98 0 0);
+  --border: oklch(0.91 0.008 80);
+  --input: oklch(0.9 0.02 255);
+  --ring: oklch(0.551 0.133 243.8);
+  --chart-1: oklch(0.551 0.133 243.8);
+  --chart-2: oklch(0.573 0.238 351.9);
+  --chart-3: oklch(0.24 0.077 269.3);
+  --chart-4: oklch(0.881 0.181 94);
+  --chart-5: oklch(0.6 0.13 165);
+  --sidebar: oklch(0.24 0.077 269.3);
+  --sidebar-foreground: oklch(0.975 0.006 255.5);
+  --sidebar-primary: oklch(0.881 0.181 94);
+  --sidebar-primary-foreground: oklch(0.24 0.077 269.3);
+  --sidebar-accent: oklch(0.304 0.095 267.6);
+  --sidebar-accent-foreground: oklch(0.975 0.006 255.5);
+  --sidebar-border: oklch(0.304 0.095 267.6);
+  --sidebar-ring: oklch(0.551 0.133 243.8);
+  --gradient-deep: linear-gradient(
+    135deg,
+    oklch(0.195 0.061 268.9),
+    oklch(0.24 0.077 269.3) 55%,
+    oklch(0.42 0.12 250)
+  );
+  --shadow-soft: 0 20px 50px -20px color-mix(in oklab, var(--primary) 45%, transparent);
+  --shadow-xs: 0 1px 2px color-mix(in oklab, var(--primary) 6%, transparent);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+  }
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.panel-tabs [data-state="active"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+}
+
+.plan-date::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  margin-left: auto;
+  padding: 0;
+  flex-shrink: 0;
+}
+.plan-date::-webkit-datetime-edit {
+  flex: 1;
+}
+.plan-date::-webkit-date-and-time-value {
+  text-align: left;
+}
+
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 12mm;
+  }
+  body {
+    background: var(--card);
+  }
+  .report-controls {
+    display: none !important;
+  }
+  .student-report {
+    max-width: none;
+    padding: 0;
+  }
+  .student-report,
+  .student-report * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .report-table {
+    overflow: visible;
+  }
+  .report-table table {
+    min-width: 0;
+    width: 100%;
+    font-size: 10pt;
+    table-layout: fixed;
+  }
+  .report-table th,
+  .report-table td {
+    overflow-wrap: anywhere;
+    padding: 8px;
+  }
+  .report-table thead {
+    display: table-header-group;
+  }
+  .report-table tr,
+  .student-report header {
+    break-inside: avoid;
+  }
+}

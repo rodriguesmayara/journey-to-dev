@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowUpRight, ChevronDown } from "lucide-react";
+import { Menu, X, ArrowUpRight, ChevronDown, GraduationCap } from "lucide-react";
 import { COURSES } from "@/data/instituto";
 import { LogoIvem } from "./LogoIvem";
 
@@ -113,10 +113,10 @@ export function Navbar() {
               href="https://institutovalentim-painel.vercel.app"
               target="_blank"
               rel="noopener noreferrer"
-              className="pill-btn pill-btn-accent whitespace-nowrap !py-2 !px-4 text-sm font-medium"
+              className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[var(--destaque)]/75 bg-[var(--destaque)]/10 px-4 py-2 text-sm font-medium text-[var(--destaque)] transition-all duration-300 ease-in-out hover:border-[var(--destaque)] hover:bg-[var(--destaque)] hover:text-[var(--escuro)] hover:shadow-[0_0_20px_rgba(244,180,67,0.22)]"
             >
-              Plataforma
-              <ArrowUpRight className="h-4 w-4" />
+              <GraduationCap className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" />
+              <span>Plataforma</span>
             </a>
           </div>
         </nav>
@@ -240,10 +240,10 @@ export function Navbar() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}
-              className="pill-btn pill-btn-accent mt-2 w-full justify-center"
+              className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-[var(--destaque)]/75 bg-[var(--destaque)]/10 px-5 py-2.5 text-sm font-medium text-[var(--destaque)] transition-all duration-300 ease-in-out hover:border-[var(--destaque)] hover:bg-[var(--destaque)] hover:text-[var(--escuro)]"
             >
-              Plataforma
-              <ArrowUpRight className="h-4 w-4" />
+              <GraduationCap className="h-4 w-4" />
+              <span>Plataforma</span>
             </a>
           </div>
         </nav>

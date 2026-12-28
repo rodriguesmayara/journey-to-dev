@@ -12,6 +12,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  Gauge,
   ListChecks,
   LogOut,
   MessageCircle,
@@ -42,6 +43,7 @@ import {
 import { PLANS, type PlanType } from "@/lib/plans";
 import { StudentAvatar } from "@/lib/avatar";
 import { InstituteSiteBanner } from "@/components/InstituteSiteBanner";
+import { MetronomeTool } from "@/components/aluno/MetronomeTool";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -94,6 +96,7 @@ const ALUNO_NAV = [
   { value: "aulas", label: "Aulas", icon: CalendarDays },
   { value: "licoes", label: "Lições", icon: ListChecks },
   { value: "materiais", label: "Materiais", icon: BookOpen },
+  { value: "praticar", label: "Metrônomo", icon: Gauge },
   { value: "mensalidades", label: "Mensalidades", icon: Wallet },
 ] as const;
 
@@ -101,8 +104,8 @@ type AlunoTab = (typeof ALUNO_NAV)[number]["value"];
 
 type AlunoLesson = Omit<
   Database["public"]["Functions"]["get_my_lessons"]["Returns"][number],
-  "progress_score"
-> & { progress_score: number | null };
+  "progress_score" | "student_confirmation"
+> & { progress_score: number | null; student_confirmation?: string | null };
 
 function AlunoPainelRoute() {
   const { role } = Route.useRouteContext();
@@ -130,6 +133,15 @@ function RealStudentView() {
       .eq("id", item.id),
   );
 
+  const confirmLesson = useSave<{ id: string; confirmation: "confirmado" | "nao_vai" }>(
+    "my-student-lessons",
+    ({ id, confirmation }) =>
+      supabase.rpc("confirm_my_lesson", {
+        p_lesson_id: id,
+        p_confirmation: confirmation,
+      }),
+  );
+
   return (
     <AlunoPortalView
       student={student}
@@ -141,6 +153,20 @@ function RealStudentView() {
         toggleAssignment.mutate(item, {
           onError: () => toast.error("Não foi possível atualizar a lição."),
         })
+      }
+      onConfirmLesson={(lesson, confirmation) =>
+        confirmLesson.mutate(
+          { id: lesson.id, confirmation },
+          {
+            onSuccess: () =>
+              toast.success(
+                confirmation === "confirmado"
+                  ? "Presença confirmada!"
+                  : "Aviso registrado. Abrindo o WhatsApp do professor.",
+              ),
+            onError: () => toast.error("Não foi possível salvar a confirmação agora."),
+          },
+        )
       }
     />
   );
@@ -240,6 +266,9 @@ function ProfessorAsStudentView({ alunoId }: { alunoId?: string | undefined }) {
       onToggleAssignment={() =>
         toast.info("Modo visualização: alterações de lição ficam desativadas.")
       }
+      onConfirmLesson={() =>
+        toast.info("Modo visualização: confirmação de presença fica desativada.")
+      }
     />
   );
 }
@@ -252,6 +281,7 @@ function AlunoPortalView({
   payments,
   previewBar,
   onToggleAssignment,
+  onConfirmLesson,
 }: {
   student: Student | null;
   lessons: AlunoLesson[];
@@ -260,6 +290,7 @@ function AlunoPortalView({
   payments: Payment[];
   previewBar?: ReactNode;
   onToggleAssignment: (item: Assignment) => void;
+  onConfirmLesson: (lesson: AlunoLesson, confirmation: "confirmado" | "nao_vai") => void;
 }) {
   const [tab, setTab] = useState<AlunoTab>("aulas");
   const [searchMaterial, setSearchMaterial] = useState("");
@@ -284,6 +315,19 @@ function AlunoPortalView({
     [lessons, now],
   );
   const nextLesson = upcomingLessons[0] ?? null;
+  const canConfirmNextLesson = useMemo(() => {
+    if (!nextLesson) return false;
+    const diffMs = new Date(nextLesson.starts_at).getTime() - now.getTime();
+    return diffMs <= 24 * 60 * 60 * 1000 && diffMs >= -15 * 60 * 1000;
+  }, [nextLesson, now]);
+
+  const buildAbsenceWhatsappUrl = (lesson: AlunoLesson) => {
+    const dt = new Date(lesson.starts_at);
+    const dia = dt.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+    const hora = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    const msg = `Olá professor Marcelo! Infelizmente não vou conseguir ir à minha aula de ${dia} às ${hora}. Podemos conversar sobre?`;
+    return `https://wa.me/5511966899665?text=${encodeURIComponent(msg)}`;
+  };
 
   const pendingAssignments = assignments.filter((a) => !a.completed);
   const completedAssignmentsCount = assignments.length - pendingAssignments.length;
@@ -476,6 +520,59 @@ function AlunoPortalView({
                     </Button>
                   </div>
                 </div>
+                {nextLesson && canConfirmNextLesson && (
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
+                    <div className="text-xs">
+                      {nextLesson.student_confirmation === "confirmado" ? (
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-status-present-foreground">
+                          <CheckCircle2 className="size-4 text-emerald-600" />
+                          Presença confirmada por você
+                        </span>
+                      ) : nextLesson.student_confirmation === "nao_vai" ? (
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-amber-600">
+                          Você avisou que não poderá ir
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground">
+                          Faltam menos de 24h para a aula. Você conseguirá ir?
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={
+                          nextLesson.student_confirmation === "confirmado" ? "default" : "outline"
+                        }
+                        onClick={() => onConfirmLesson(nextLesson, "confirmado")}
+                      >
+                        <CheckCircle2 className="size-4" />
+                        Vou conseguir ir
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={
+                          nextLesson.student_confirmation === "nao_vai"
+                            ? "destructive"
+                            : "outline"
+                        }
+                        onClick={() => {
+                          onConfirmLesson(nextLesson, "nao_vai");
+                          window.open(
+                            buildAbsenceWhatsappUrl(nextLesson),
+                            "_blank",
+                            "noopener,noreferrer",
+                          );
+                        }}
+                      >
+                        <MessageCircle className="size-4" />
+                        Não vou conseguir ir
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </section>
 
               {/* Resumo rápido clicável */}
@@ -642,31 +739,37 @@ function AlunoPortalView({
 
               {upcomingLessons.length > 1 && (
                 <section className="space-y-3">
-                  <h2 className="font-semibold">Próximos horários</h2>
-                  <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="font-semibold">Próximos horários</h2>
+                    <span className="text-xs text-muted-foreground">Deslize para o lado →</span>
+                  </div>
+                  <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
                     {upcomingLessons.slice(1).map((l) => (
                       <div
                         key={l.id}
-                        className="flex items-center justify-between rounded-xl border bg-card p-3.5 text-sm"
+                        className="min-w-[220px] max-w-[250px] shrink-0 snap-start rounded-xl border bg-card p-3.5 text-sm shadow-[var(--shadow-xs)]"
                       >
-                        <div>
-                          <span className="font-medium capitalize">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold capitalize">
                             {new Date(l.starts_at).toLocaleDateString("pt-BR", {
                               weekday: "short",
                               day: "2-digit",
                               month: "2-digit",
                             })}
-                          </span>{" "}
-                          às{" "}
+                          </span>
+                          <span className="text-xs text-muted-foreground">{l.duration_min} min</span>
+                        </div>
+                        <p className="mt-1 text-base font-bold text-accent">
                           {new Date(l.starts_at).toLocaleTimeString("pt-BR", {
                             hour: "2-digit",
                             minute: "2-digit",
                           })}
-                          {l.topic && (
-                            <span className="ml-2 text-muted-foreground">· {l.topic}</span>
-                          )}
-                        </div>
-                        <span className="text-xs text-muted-foreground">{l.duration_min} min</span>
+                        </p>
+                        {l.topic && (
+                          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                            {l.topic}
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -674,44 +777,51 @@ function AlunoPortalView({
               )}
 
               <section className="space-y-3">
-                <h2 className="font-semibold">Histórico e anotações do professor</h2>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-semibold">Histórico e anotações do professor</h2>
+                  {pastLessons.length > 1 && (
+                    <span className="text-xs text-muted-foreground">Deslize para o lado →</span>
+                  )}
+                </div>
                 {pastLessons.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
                     Suas aulas realizadas e anotações compartilhadas aparecerão aqui.
                   </p>
                 ) : (
-                  <div className="space-y-3">
+                  <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2">
                     {pastLessons.map((l) => (
                       <div
                         key={l.id}
-                        className="rounded-xl border bg-card p-4 shadow-[var(--shadow-xs)]"
+                        className="flex min-w-[270px] max-w-[320px] shrink-0 snap-start flex-col justify-between rounded-xl border bg-card p-4 shadow-[var(--shadow-xs)]"
                       >
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="text-sm font-semibold capitalize">
-                            {new Date(l.starts_at).toLocaleDateString("pt-BR", {
-                              day: "2-digit",
-                              month: "long",
-                              year: "numeric",
-                            })}
+                        <div>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-sm font-semibold capitalize">
+                              {new Date(l.starts_at).toLocaleDateString("pt-BR", {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              {l.progress_score && (
+                                <span className="text-xs text-accent">
+                                  {"★".repeat(l.progress_score)}
+                                </span>
+                              )}
+                              <Badge variant="secondary">{STATUS_LABEL[l.status]}</Badge>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            {l.progress_score && (
-                              <span className="text-xs text-accent">
-                                {"★".repeat(l.progress_score)}
+                          {l.topic && <p className="mt-1.5 text-sm font-medium">{l.topic}</p>}
+                          {l.shared_notes && (
+                            <div className="mt-2 rounded-lg bg-muted/60 p-3 text-xs text-foreground">
+                              <span className="block text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                Anotação do professor
                               </span>
-                            )}
-                            <Badge variant="secondary">{STATUS_LABEL[l.status]}</Badge>
-                          </div>
+                              <p className="mt-1 line-clamp-4 whitespace-pre-line">{l.shared_notes}</p>
+                            </div>
+                          )}
                         </div>
-                        {l.topic && <p className="mt-1.5 text-sm font-medium">{l.topic}</p>}
-                        {l.shared_notes && (
-                          <div className="mt-2 rounded-lg bg-muted/60 p-3 text-sm text-foreground">
-                            <span className="block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Anotação do professor
-                            </span>
-                            <p className="mt-1 whitespace-pre-line">{l.shared_notes}</p>
-                          </div>
-                        )}
                       </div>
                     ))}
                   </div>
@@ -845,6 +955,10 @@ function AlunoPortalView({
               )}
             </TabsContent>
 
+            <TabsContent value="praticar">
+              <MetronomeTool />
+            </TabsContent>
+
             <TabsContent value="mensalidades" className="space-y-4">
               <div>
                 <h2 className="font-display text-xl font-bold">Meu plano e mensalidades</h2>
@@ -928,7 +1042,7 @@ function AlunoPortalView({
       {/* Navegação mobile fixa */}
       <nav
         aria-label="Menu do aluno"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t bg-background/95 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-background/95 backdrop-blur lg:hidden"
       >
         {ALUNO_NAV.map((item) => (
           <button

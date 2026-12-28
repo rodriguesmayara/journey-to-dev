@@ -114,6 +114,16 @@ export function LessonCard({
                 Repor aula
               </Badge>
             )}
+            {lesson.student_confirmation === "confirmado" && (
+              <Badge className="border-0 bg-status-present text-status-present-foreground">
+                Aluno confirmou
+              </Badge>
+            )}
+            {lesson.student_confirmation === "nao_vai" && (
+              <Badge className="border-0 bg-warning text-warning-foreground">
+                Avisou que não vai
+              </Badge>
+            )}
           </div>
         </div>
       </div>

@@ -109,6 +109,7 @@ export type Database = {
           shared_notes: string
           starts_at: string
           status: Database["public"]["Enums"]["lesson_status"]
+          student_confirmation?: string | null
           student_id: string
           topic: string
         }
@@ -124,6 +125,7 @@ export type Database = {
           shared_notes?: string
           starts_at: string
           status?: Database["public"]["Enums"]["lesson_status"]
+          student_confirmation?: string | null
           student_id: string
           topic?: string
         }
@@ -138,6 +140,7 @@ export type Database = {
           shared_notes?: string
           starts_at?: string
           status?: Database["public"]["Enums"]["lesson_status"]
+          student_confirmation?: string | null
           student_id?: string
           topic?: string
         }
@@ -318,6 +321,10 @@ export type Database = {
         Args: { student_uuid: string }
         Returns: undefined
       }
+      confirm_my_lesson: {
+        Args: { p_lesson_id: string; p_confirmation: string }
+        Returns: undefined
+      }
       get_my_lessons: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -328,6 +335,7 @@ export type Database = {
           shared_notes: string
           starts_at: string
           status: Database["public"]["Enums"]["lesson_status"]
+          student_confirmation?: string | null
           student_id: string
           topic: string
         }[]

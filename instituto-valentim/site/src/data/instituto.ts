@@ -334,6 +334,13 @@ export const INSTITUTO_TESTIMONIALS = [
     country: "🎹 Teclado",
     img: "/fotos/depoimentos/aluno-teclado.jpg",
   },
+  {
+    name: "Rayane",
+    username: "@from._rayy",
+    body: "O que mais me marcou nas aulas foi o formato de aprendizado, sempre com um clima leve, descontraído e cheio de risadas. Além disso, aprendi a importância de realmente ler e interpretar as partituras, em vez de simplesmente decorar as músicas. Foi algo que fez muita diferença no meu aprendizado e na minha forma de enxergar a música.",
+    country: "🎼 Partituras & Música",
+    img: "/fotos/depoimentos/ray.jpg",
+  },
 ];
 
 export const HOME_TESTIMONIAL_CARDS = [
@@ -346,6 +353,10 @@ export const HOME_TESTIMONIAL_CARDS = [
     body: "As aulas me ajudaram a destravar e perder a vergonha de cantar.",
   },
   {
+    ...INSTITUTO_TESTIMONIALS[3],
+    body: "O que mais me marcou nas aulas foi o formato de aprendizado, sempre com um clima leve, descontraído e cheio de risadas.",
+  },
+  {
     ...INSTITUTO_TESTIMONIALS[2],
     body: "As aulas são bem produtivas, descontraídas e muito boas para quem tá começando, no intermediário e avançado...",
   },
@@ -356,6 +367,10 @@ export const HOME_TESTIMONIAL_CARDS = [
   {
     ...INSTITUTO_TESTIMONIALS[1],
     body: "Hoje me sinto muito mais confiante e segura.",
+  },
+  {
+    ...INSTITUTO_TESTIMONIALS[3],
+    body: "Aprendi a importância de realmente ler e interpretar as partituras, em vez de simplesmente decorar as músicas.",
   },
   {
     ...INSTITUTO_TESTIMONIALS[2],

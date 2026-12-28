@@ -1,7 +1,7 @@
 import { ArrowUpRight, Globe } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const INSTITUTE_SITE_URL = "https://institutovalentim.vercel.app";
+const INSTITUTE_SITE_URL = "https://www.institutovalentim.mus.br";
 
 export function InstituteSiteBanner({
   variant = "sidebar",
@@ -29,7 +29,7 @@ export function InstituteSiteBanner({
           <ArrowUpRight className="size-3.5 text-sidebar-foreground/70 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
         </div>
         <p className="mt-1 text-[11px] leading-snug text-sidebar-foreground/70">
-          Cursos, materiais e novidades em institutovalentim.vercel.app
+          Cursos, materiais e novidades em www.institutovalentim.mus.br
         </p>
       </a>
     );
@@ -55,7 +55,7 @@ export function InstituteSiteBanner({
           </p>
           <p className="text-sm font-semibold">Visite o site do Instituto Valentim</p>
           <p className="truncate text-xs text-muted-foreground">
-            Cursos, assessoria de instrumentos e novidades · institutovalentim.vercel.app
+            Cursos, assessoria de instrumentos e novidades · www.institutovalentim.mus.br
           </p>
         </div>
       </div>

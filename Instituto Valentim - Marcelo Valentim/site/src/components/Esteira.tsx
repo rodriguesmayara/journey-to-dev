@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { INSTITUTO_TESTIMONIALS } from "@/data/instituto";
+import { HOME_TESTIMONIAL_CARDS } from "@/data/instituto";
 import styles from "./Esteira.module.css";
 
-type TestimonialItem = (typeof INSTITUTO_TESTIMONIALS)[number];
+type TestimonialItem = (typeof HOME_TESTIMONIAL_CARDS)[number];
 
-const ROW1: TestimonialItem[] = INSTITUTO_TESTIMONIALS;
+const ROW1: TestimonialItem[] = HOME_TESTIMONIAL_CARDS;
+const ROW2_OFFSET = Math.ceil(HOME_TESTIMONIAL_CARDS.length / 2);
 const ROW2: TestimonialItem[] = [
-  ...INSTITUTO_TESTIMONIALS.slice(10),
-  ...INSTITUTO_TESTIMONIALS.slice(0, 10),
+  ...HOME_TESTIMONIAL_CARDS.slice(ROW2_OFFSET),
+  ...HOME_TESTIMONIAL_CARDS.slice(0, ROW2_OFFSET),
 ];
 
 function StudentAvatar({ name, img }: { name: string; img?: string }) {

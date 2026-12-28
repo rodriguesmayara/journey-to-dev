@@ -115,7 +115,7 @@ const SECONDARY_CARDS: RichLinkCard[] = [
     line1: "Plataforma",
     line2: "dos Alunos",
     cta: "Acessar plataforma",
-    href: "https://institutovalentim-painel.vercel.app",
+    href: "https://painel.institutovalentim.mus.br",
     external: true,
     image: "/fotos/links-plataforma.jpg",
     variant: "paper",

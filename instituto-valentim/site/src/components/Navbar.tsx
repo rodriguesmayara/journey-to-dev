@@ -110,7 +110,7 @@ export function Navbar() {
               <ArrowUpRight className="h-4 w-4" />
             </Link>
             <a
-              href="https://institutovalentim-painel.vercel.app"
+              href="https://painel.institutovalentim.mus.br"
               target="_blank"
               rel="noopener noreferrer"
               className="group inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-[var(--destaque)]/75 bg-[var(--destaque)]/10 px-4 py-2 text-sm font-medium text-[var(--destaque)] transition-all duration-300 ease-in-out hover:border-[var(--destaque)] hover:bg-[var(--destaque)] hover:text-[var(--escuro)] hover:shadow-[0_0_20px_rgba(244,180,67,0.22)]"
@@ -121,16 +121,27 @@ export function Navbar() {
           </div>
         </nav>
 
-        {/* Botão mobile */}
-        <button
-          type="button"
-          onClick={() => setOpen((prev) => !prev)}
-          aria-expanded={open}
-          aria-label={open ? "Fechar menu" : "Abrir menu"}
-          className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--borda-escura)] text-[var(--creme)] md:hidden"
-        >
-          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
+        {/* Ações mobile: acesso discreto à Plataforma + menu */}
+        <div className="flex items-center gap-2 md:hidden">
+          <a
+            href="https://painel.institutovalentim.mus.br"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-[var(--destaque)]/65 bg-[var(--destaque)]/10 px-3 py-1.5 text-xs font-medium text-[var(--destaque)] transition-colors hover:bg-[var(--destaque)] hover:text-[var(--escuro)]"
+          >
+            <GraduationCap className="h-3.5 w-3.5" />
+            <span>Plataforma</span>
+          </a>
+          <button
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            aria-expanded={open}
+            aria-label={open ? "Fechar menu" : "Abrir menu"}
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-[var(--borda-escura)] text-[var(--creme)]"
+          >
+            {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
       </div>
 
       {/* Barrinha horizontal fixa de navegação rápida abaixo do logo no celular */}
@@ -236,7 +247,7 @@ export function Navbar() {
               <ArrowUpRight className="h-4 w-4" />
             </Link>
             <a
-              href="https://institutovalentim-painel.vercel.app"
+              href="https://painel.institutovalentim.mus.br"
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => setOpen(false)}

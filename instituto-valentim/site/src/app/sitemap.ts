@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { COURSES } from "@/data/instituto";
 
 const BASE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://institutovalentim.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.institutovalentim.mus.br";
 
 const STATIC_ROUTES = [
   "",

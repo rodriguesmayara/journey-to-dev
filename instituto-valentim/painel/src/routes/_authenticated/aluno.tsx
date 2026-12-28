@@ -4,16 +4,20 @@ import { useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
+  ArrowRight,
   BookOpen,
   CalendarDays,
   CheckCircle2,
   Circle,
+  Clock,
   ExternalLink,
   Eye,
   ListChecks,
   LogOut,
   MessageCircle,
+  Music2,
   Search,
+  Sparkles,
   Wallet,
 } from "lucide-react";
 import logoValentim from "@/assets/logo-ivem.png";
@@ -282,6 +286,13 @@ function AlunoPortalView({
   const nextLesson = upcomingLessons[0] ?? null;
 
   const pendingAssignments = assignments.filter((a) => !a.completed);
+  const completedAssignmentsCount = assignments.length - pendingAssignments.length;
+  const openPayments = useMemo(() => payments.filter((p) => !p.paid_at), [payments]);
+  const nextOpenPayment = openPayments[0] ?? null;
+  const latestSharedNoteLesson = useMemo(
+    () => pastLessons.find((l) => Boolean(l.shared_notes?.trim())) ?? null,
+    [pastLessons],
+  );
   const filteredMaterials = useMemo(() => {
     const q = searchMaterial.trim().toLowerCase();
     if (!q) return materials;
@@ -400,40 +411,233 @@ function AlunoPortalView({
         <main className="mx-auto max-w-4xl px-4 py-6 lg:px-8">
           <Tabs value={tab} onValueChange={(v) => setTab(v as AlunoTab)}>
             <TabsContent value="aulas" className="space-y-6">
-              {nextLesson ? (
-                <div className="rounded-2xl border border-accent/40 bg-card p-5 shadow-[var(--shadow-xs)]">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-accent">
-                    Próxima aula
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-display text-2xl font-bold capitalize">
-                        {new Date(nextLesson.starts_at).toLocaleDateString("pt-BR", {
-                          weekday: "long",
-                          day: "2-digit",
-                          month: "long",
-                        })}
-                      </p>
-                      <p className="mt-0.5 text-sm text-muted-foreground">
-                        Às{" "}
-                        {new Date(nextLesson.starts_at).toLocaleTimeString("pt-BR", {
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}{" "}
-                        · {nextLesson.duration_min} min
-                        {nextLesson.topic ? ` · ${nextLesson.topic}` : ""}
-                      </p>
-                    </div>
-                    <Badge className="bg-status-scheduled text-status-scheduled-foreground border-0">
-                      Confirmada
-                    </Badge>
+              {/* Destaque da próxima aula */}
+              <section className="rounded-2xl border border-accent/35 bg-gradient-to-br from-card via-card to-accent/10 p-5 shadow-[var(--shadow-sm)] sm:p-6">
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                  <div className="space-y-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-accent">
+                      <Music2 className="size-3.5" />
+                      {nextLesson ? "Próxima aula" : "Sua jornada musical"}
+                    </span>
+                    {nextLesson ? (
+                      <>
+                        <p className="font-display text-2xl font-bold capitalize sm:text-3xl">
+                          {new Date(nextLesson.starts_at).toLocaleDateString("pt-BR", {
+                            weekday: "long",
+                            day: "2-digit",
+                            month: "long",
+                          })}
+                        </p>
+                        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                          <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                            <Clock className="size-3.5 text-accent" />
+                            {new Date(nextLesson.starts_at).toLocaleTimeString("pt-BR", {
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                          <span>· {nextLesson.duration_min} min</span>
+                          {nextLesson.topic && <span>· {nextLesson.topic}</span>}
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="font-display text-xl font-bold sm:text-2xl">
+                          Nenhuma aula futura agendada
+                        </p>
+                        <p className="max-w-lg text-sm text-muted-foreground">
+                          Aproveite suas lições e materiais da semana ou combine seu próximo horário
+                          com o professor Marcelo.
+                        </p>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {nextLesson && (
+                      <Badge className="border-0 bg-status-scheduled text-status-scheduled-foreground">
+                        Confirmada
+                      </Badge>
+                    )}
+                    <Button
+                      asChild
+                      size="sm"
+                      variant="outline"
+                      className="border-whatsapp/40 text-whatsapp hover:bg-whatsapp/10 hover:text-whatsapp"
+                    >
+                      <a
+                        href="https://wa.me/5511966899665"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <MessageCircle className="size-4" />
+                        Falar com professor
+                      </a>
+                    </Button>
                   </div>
                 </div>
-              ) : (
-                <div className="rounded-2xl border border-dashed p-5 text-sm text-muted-foreground">
-                  Nenhuma aula futura agendada no momento. Se precisar marcar ou reagendar, fale com
-                  o professor pelo WhatsApp.
+              </section>
+
+              {/* Resumo rápido clicável */}
+              <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="rounded-xl border bg-card p-4 shadow-[var(--shadow-xs)]">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Aulas futuras</span>
+                    <CalendarDays className="size-4 text-accent" />
+                  </div>
+                  <p className="mt-2 font-display text-2xl font-bold">{upcomingLessons.length}</p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {upcomingLessons.length === 1 ? "horário marcado" : "horários marcados"}
+                  </p>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("licoes")}
+                  className="group rounded-xl border bg-card p-4 text-left shadow-[var(--shadow-xs)] transition hover:border-accent/50"
+                >
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Lições de casa</span>
+                    <ListChecks className="size-4 text-accent" />
+                  </div>
+                  <p className="mt-2 font-display text-2xl font-bold">
+                    {pendingAssignments.length}
+                  </p>
+                  <p className="mt-0.5 flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      {pendingAssignments.length === 0
+                        ? `${completedAssignmentsCount} concluída(s)`
+                        : "pendente(s)"}
+                    </span>
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("materiais")}
+                  className="group rounded-xl border bg-card p-4 text-left shadow-[var(--shadow-xs)] transition hover:border-accent/50"
+                >
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Materiais</span>
+                    <BookOpen className="size-4 text-accent" />
+                  </div>
+                  <p className="mt-2 font-display text-2xl font-bold">{materials.length}</p>
+                  <p className="mt-0.5 flex items-center justify-between text-xs text-muted-foreground">
+                    <span className="truncate">{studentInstruments}</span>
+                    <ArrowRight className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+                  </p>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("mensalidades")}
+                  className="group rounded-xl border bg-card p-4 text-left shadow-[var(--shadow-xs)] transition hover:border-accent/50"
+                >
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>Mensalidade</span>
+                    <Wallet className="size-4 text-accent" />
+                  </div>
+                  <p className="mt-2 font-display text-lg font-bold">
+                    {nextOpenPayment ? brl(Number(nextOpenPayment.amount)) : "Em dia"}
+                  </p>
+                  <p className="mt-0.5 flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      {nextOpenPayment
+                        ? `Vence ${new Date(nextOpenPayment.due_date + "T12:00").toLocaleDateString("pt-BR")}`
+                        : student
+                          ? (PLANS[student.plan_type as PlanType]?.label ?? student.plan_type)
+                          : "Sem pendências"}
+                    </span>
+                    <ArrowRight className="size-3.5 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:text-accent" />
+                  </p>
+                </button>
+              </section>
+
+              {/* Para praticar esta semana + última anotação */}
+              {(pendingAssignments.length > 0 || latestSharedNoteLesson) && (
+                <section className="grid gap-4 lg:grid-cols-2">
+                  <div className="rounded-2xl border bg-card p-4 shadow-[var(--shadow-xs)] sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="flex items-center gap-2 font-semibold">
+                        <ListChecks className="size-4 text-accent" />
+                        Para praticar esta semana
+                      </h2>
+                      <button
+                        type="button"
+                        onClick={() => setTab("licoes")}
+                        className="text-xs font-medium text-accent hover:underline"
+                      >
+                        Ver todas
+                      </button>
+                    </div>
+                    {pendingAssignments.length === 0 ? (
+                      <p className="mt-3 text-sm text-muted-foreground">
+                        Você concluiu todas as lições desta semana!
+                      </p>
+                    ) : (
+                      <div className="mt-3 space-y-2.5">
+                        {pendingAssignments.slice(0, 3).map((a) => (
+                          <div
+                            key={a.id}
+                            className="flex items-start gap-2.5 rounded-xl border bg-background/60 p-3 text-sm"
+                          >
+                            <button
+                              type="button"
+                              onClick={() => onToggleAssignment(a)}
+                              aria-label="Marcar lição como concluída"
+                              className="mt-0.5 shrink-0 text-accent"
+                            >
+                              <Circle className="size-4" />
+                            </button>
+                            <div className="min-w-0 flex-1">
+                              <p className="font-medium leading-snug">{a.title}</p>
+                              {a.instructions && (
+                                <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
+                                  {a.instructions}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border bg-card p-4 shadow-[var(--shadow-xs)] sm:p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="flex items-center gap-2 font-semibold">
+                        <Sparkles className="size-4 text-accent" />
+                        Última anotação do professor
+                      </h2>
+                      {latestSharedNoteLesson && (
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(latestSharedNoteLesson.starts_at).toLocaleDateString("pt-BR", {
+                            day: "2-digit",
+                            month: "2-digit",
+                          })}
+                        </span>
+                      )}
+                    </div>
+                    {latestSharedNoteLesson ? (
+                      <div className="mt-3 rounded-xl bg-muted/60 p-3.5 text-sm">
+                        {latestSharedNoteLesson.topic && (
+                          <p className="font-medium text-foreground">
+                            {latestSharedNoteLesson.topic}
+                          </p>
+                        )}
+                        <p className="mt-1 whitespace-pre-line text-muted-foreground">
+                          {latestSharedNoteLesson.shared_notes}
+                        </p>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-sm text-muted-foreground">
+                        Quando o professor compartilhar anotações das suas aulas, a mais recente
+                        aparecerá aqui em destaque.
+                      </p>
+                    )}
+                  </div>
+                </section>
               )}
 
               {upcomingLessons.length > 1 && (
@@ -717,7 +921,7 @@ function AlunoPortalView({
               )}
             </TabsContent>
           </Tabs>
-          <InstituteSiteBanner variant="inline" className="mt-6 lg:hidden" />
+          <InstituteSiteBanner variant="inline" className="mt-6" />
         </main>
       </div>
 

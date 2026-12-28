@@ -291,7 +291,7 @@ function Painel() {
               <MatchTab students={students} />
             </TabsContent>
           </Tabs>
-          <InstituteSiteBanner variant="inline" className="lg:hidden" />
+          <InstituteSiteBanner variant="inline" className="mt-6" />
         </main>
       </div>
 

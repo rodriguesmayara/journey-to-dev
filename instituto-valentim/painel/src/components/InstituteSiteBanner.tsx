@@ -41,22 +41,28 @@ export function InstituteSiteBanner({
       target="_blank"
       rel="noopener noreferrer"
       className={cn(
-        "group flex items-center justify-between gap-3 rounded-2xl border bg-card p-4 shadow-[var(--shadow-xs)] transition hover:border-accent/50",
+        "group flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-accent/35 bg-gradient-to-r from-card via-card to-accent/10 p-4 sm:p-5 shadow-[var(--shadow-xs)] transition hover:border-accent/60 hover:shadow-md",
         className,
       )}
     >
-      <div className="flex min-w-0 items-center gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent/12 text-accent">
-          <Globe className="size-4" />
+      <div className="flex min-w-0 items-center gap-3.5">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
+          <Globe className="size-5" />
         </div>
         <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-accent">
+            Site oficial
+          </p>
           <p className="text-sm font-semibold">Visite o site do Instituto Valentim</p>
           <p className="truncate text-xs text-muted-foreground">
-            Cursos, assessoria e materiais · institutovalentim.vercel.app
+            Cursos, assessoria de instrumentos e novidades · institutovalentim.vercel.app
           </p>
         </div>
       </div>
-      <ArrowUpRight className="size-4 shrink-0 text-muted-foreground transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent" />
+      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-xs font-semibold text-accent-foreground transition-transform group-hover:translate-x-0.5">
+        Abrir site
+        <ArrowUpRight className="size-3.5" />
+      </span>
     </a>
   );
 }

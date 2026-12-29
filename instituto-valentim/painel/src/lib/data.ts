@@ -8,6 +8,8 @@ export type Availability = Database["public"]["Tables"]["availability"]["Row"];
 export type LessonStatus = Database["public"]["Enums"]["lesson_status"];
 export type Material = Database["public"]["Tables"]["materials"]["Row"];
 export type Assignment = Database["public"]["Tables"]["assignments"]["Row"];
+export type ContractTemplate = Database["public"]["Tables"]["contract_templates"]["Row"];
+export type StudentContract = Database["public"]["Tables"]["student_contracts"]["Row"];
 export type StudentLesson = Database["public"]["Functions"]["get_my_lessons"]["Returns"][number];
 export type UserRole = "professor" | "aluno";
 
@@ -72,6 +74,41 @@ export const assignmentsQuery = queryOptions({
       .order("due_date", { ascending: true, nullsFirst: false })
       .order("created_at", { ascending: false });
     if (error) throw error;
+    return data;
+  },
+});
+
+const isMissingRelationError = (error: unknown) => {
+  const code = (error as { code?: string } | null)?.code;
+  return code === "42P01" || code === "PGRST205";
+};
+
+export const contractTemplatesQuery = queryOptions({
+  queryKey: ["contract-templates"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("contract_templates")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      if (isMissingRelationError(error)) return [];
+      throw error;
+    }
+    return data;
+  },
+});
+
+export const studentContractsQuery = queryOptions({
+  queryKey: ["student-contracts"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("student_contracts")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      if (isMissingRelationError(error)) return [];
+      throw error;
+    }
     return data;
   },
 });

@@ -9,7 +9,6 @@ import {
   Clock,
   LogOut,
   Wallet,
-  Sparkles,
   CalendarClock,
   ChevronRight,
   Printer,
@@ -36,10 +35,12 @@ import {
   assignmentsQuery,
   availabilityQuery,
   brl,
+  contractTemplatesQuery,
   lessonsQuery,
   materialsQuery,
   paymentsQuery,
   sameDay,
+  studentContractsQuery,
   studentsQuery,
 } from "@/lib/data";
 import { needsRenewalInMonth } from "@/lib/plans";
@@ -48,9 +49,9 @@ import { AgendaTab } from "@/components/painel/AgendaTab";
 import { HistoryTab } from "@/components/painel/HistoryTab";
 import { StudentsTab } from "@/components/painel/StudentsTab";
 import { RemindersTab } from "@/components/painel/RemindersTab";
-import { MatchTab } from "@/components/painel/MatchTab";
 import { AvailabilityTab } from "@/components/painel/AvailabilityTab";
 import { MaterialsTab } from "@/components/painel/MaterialsTab";
+import { ContractsTab } from "@/components/painel/ContractsTab";
 import { RenewalsDialog } from "@/components/painel/RenewalsDialog";
 import { InstituteSiteBanner } from "@/components/InstituteSiteBanner";
 
@@ -76,6 +77,8 @@ export const Route = createFileRoute("/_authenticated/painel")({
       context.queryClient.ensureQueryData(paymentsQuery),
       context.queryClient.ensureQueryData(materialsQuery),
       context.queryClient.ensureQueryData(assignmentsQuery),
+      context.queryClient.ensureQueryData(contractTemplatesQuery),
+      context.queryClient.ensureQueryData(studentContractsQuery),
     ]);
   },
   component: Painel,
@@ -86,10 +89,10 @@ const NAV = [
   { value: "alunos", label: "Alunos", icon: Users },
   { value: "lembretes", label: "Lembretes", icon: MessageCircle },
   { value: "materiais", label: "Materiais & Lições", icon: BookOpen },
+  { value: "contratos", label: "Contratos", icon: FileText },
   { value: "financeiro", label: "Financeiro", icon: Wallet },
   { value: "historico", label: "Histórico", icon: History },
   { value: "horarios", label: "Disponibilidade", icon: Clock },
-  { value: "buscar", label: "Buscar com IA", icon: Sparkles },
 ] as const;
 type TabValue = (typeof NAV)[number]["value"];
 
@@ -105,6 +108,8 @@ function Painel() {
   const { data: payments } = useSuspenseQuery(paymentsQuery);
   const { data: materials } = useSuspenseQuery(materialsQuery);
   const { data: assignments } = useSuspenseQuery(assignmentsQuery);
+  const { data: contractTemplates } = useSuspenseQuery(contractTemplatesQuery);
+  const { data: studentContracts } = useSuspenseQuery(studentContractsQuery);
 
   async function signOut() {
     await qc.cancelQueries();
@@ -282,13 +287,17 @@ function Painel() {
               <MaterialsTab students={students} materials={materials} assignments={assignments} />
             </TabsContent>
             <TabsContent value="horarios" className="mt-0">
-              <AvailabilityTab availability={availability} />
+              <AvailabilityTab availability={availability} lessons={lessons} />
+            </TabsContent>
+            <TabsContent value="contratos" className="mt-0">
+              <ContractsTab
+                students={students}
+                templates={contractTemplates}
+                contracts={studentContracts}
+              />
             </TabsContent>
             <TabsContent value="financeiro" className="mt-0">
               <FinanceTab students={students} payments={payments} />
-            </TabsContent>
-            <TabsContent value="buscar" className="mt-0">
-              <MatchTab students={students} />
             </TabsContent>
           </Tabs>
           <InstituteSiteBanner variant="inline" className="mt-6" />

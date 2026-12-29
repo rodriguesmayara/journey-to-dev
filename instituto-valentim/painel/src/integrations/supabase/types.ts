@@ -72,6 +72,39 @@ export type Database = {
           },
         ]
       }
+      contract_templates: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          id: string
+          owner_id: string
+          plan_type: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          body: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          plan_type?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          plan_type?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       availability: {
         Row: {
           end_time: string
@@ -245,6 +278,50 @@ export type Database = {
           },
         ]
       }
+      student_contracts: {
+        Row: {
+          accepted_at: string | null
+          body: string
+          created_at: string
+          id: string
+          owner_id: string
+          status: string
+          student_id: string
+          template_id: string | null
+          title: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          body: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          status?: string
+          student_id: string
+          template_id?: string | null
+          title: string
+        }
+        Update: {
+          accepted_at?: string | null
+          body?: string
+          created_at?: string
+          id?: string
+          owner_id?: string
+          status?: string
+          student_id?: string
+          template_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_contracts_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "students"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       students: {
         Row: {
           active: boolean
@@ -319,6 +396,10 @@ export type Database = {
     Functions: {
       delete_student_completely: {
         Args: { student_uuid: string }
+        Returns: undefined
+      }
+      accept_my_contract: {
+        Args: { p_contract_id: string }
         Returns: undefined
       }
       confirm_my_lesson: {

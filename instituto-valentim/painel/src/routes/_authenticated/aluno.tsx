@@ -12,6 +12,7 @@ import {
   Clock,
   ExternalLink,
   Eye,
+  FileText,
   Gauge,
   ListChecks,
   LogOut,
@@ -22,6 +23,7 @@ import {
   Wallet,
 } from "lucide-react";
 import logoValentim from "@/assets/logo-ivem.png";
+import assinaturaMarcelo from "@/assets/assinatura-marcelo.jpg";
 import type { Database } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import {
@@ -33,12 +35,14 @@ import {
   myStudentLessonsQuery,
   myStudentProfileQuery,
   paymentsQuery,
+  studentContractsQuery,
   studentsQuery,
   useSave,
   type Assignment,
   type Material,
   type Payment,
   type Student,
+  type StudentContract,
 } from "@/lib/data";
 import { PLANS, type PlanType } from "@/lib/plans";
 import { StudentAvatar } from "@/lib/avatar";
@@ -46,6 +50,12 @@ import { InstituteSiteBanner } from "@/components/InstituteSiteBanner";
 import { MetronomeTool } from "@/components/aluno/MetronomeTool";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -78,6 +88,7 @@ export const Route = createFileRoute("/_authenticated/aluno")({
         context.queryClient.ensureQueryData(assignmentsQuery),
         context.queryClient.ensureQueryData(materialsQuery),
         context.queryClient.ensureQueryData(paymentsQuery),
+        context.queryClient.ensureQueryData(studentContractsQuery),
       ]);
       return;
     }
@@ -87,6 +98,7 @@ export const Route = createFileRoute("/_authenticated/aluno")({
       context.queryClient.ensureQueryData(assignmentsQuery),
       context.queryClient.ensureQueryData(materialsQuery),
       context.queryClient.ensureQueryData(paymentsQuery),
+      context.queryClient.ensureQueryData(studentContractsQuery),
     ]);
   },
   component: AlunoPainelRoute,
@@ -122,6 +134,7 @@ function RealStudentView() {
   const { data: assignments } = useSuspenseQuery(assignmentsQuery);
   const { data: materials } = useSuspenseQuery(materialsQuery);
   const { data: payments } = useSuspenseQuery(paymentsQuery);
+  const { data: contracts } = useSuspenseQuery(studentContractsQuery);
 
   const toggleAssignment = useSave<Assignment>("assignments", (item) =>
     supabase
@@ -142,6 +155,10 @@ function RealStudentView() {
       }),
   );
 
+  const acceptContract = useSave<string>("student-contracts", (contractId) =>
+    supabase.rpc("accept_my_contract", { p_contract_id: contractId }),
+  );
+
   return (
     <AlunoPortalView
       student={student}
@@ -149,6 +166,7 @@ function RealStudentView() {
       assignments={assignments}
       materials={materials}
       payments={payments}
+      contracts={contracts}
       onToggleAssignment={(item) =>
         toggleAssignment.mutate(item, {
           onError: () => toast.error("Não foi possível atualizar a lição."),
@@ -168,6 +186,12 @@ function RealStudentView() {
           },
         )
       }
+      onAcceptContract={(contract) =>
+        acceptContract.mutate(contract.id, {
+          onSuccess: () => toast.success("Contrato confirmado com sucesso!"),
+          onError: () => toast.error("Não foi possível confirmar o contrato agora."),
+        })
+      }
     />
   );
 }
@@ -179,6 +203,7 @@ function ProfessorAsStudentView({ alunoId }: { alunoId?: string | undefined }) {
   const { data: allAssignments } = useSuspenseQuery(assignmentsQuery);
   const { data: allMaterials } = useSuspenseQuery(materialsQuery);
   const { data: allPayments } = useSuspenseQuery(paymentsQuery);
+  const { data: allContracts } = useSuspenseQuery(studentContractsQuery);
 
   const sortedStudents = useMemo(
     () => [...students].sort((a, b) => Number(b.active) - Number(a.active)),
@@ -198,6 +223,10 @@ function ProfessorAsStudentView({ alunoId }: { alunoId?: string | undefined }) {
   const payments = useMemo(
     () => (student ? allPayments.filter((p) => p.student_id === student.id) : []),
     [allPayments, student],
+  );
+  const contracts = useMemo(
+    () => (student ? allContracts.filter((c) => c.student_id === student.id) : []),
+    [allContracts, student],
   );
   const materials = useMemo(() => {
     if (!student) return [];
@@ -262,12 +291,16 @@ function ProfessorAsStudentView({ alunoId }: { alunoId?: string | undefined }) {
       assignments={assignments}
       materials={materials}
       payments={payments}
+      contracts={contracts}
       previewBar={previewBar}
       onToggleAssignment={() =>
         toast.info("Modo visualização: alterações de lição ficam desativadas.")
       }
       onConfirmLesson={() =>
         toast.info("Modo visualização: confirmação de presença fica desativada.")
+      }
+      onAcceptContract={() =>
+        toast.info("Modo visualização: confirmação de contrato fica desativada.")
       }
     />
   );
@@ -279,21 +312,28 @@ function AlunoPortalView({
   assignments,
   materials,
   payments,
+  contracts,
   previewBar,
   onToggleAssignment,
   onConfirmLesson,
+  onAcceptContract,
 }: {
   student: Student | null;
   lessons: AlunoLesson[];
   assignments: Assignment[];
   materials: Material[];
   payments: Payment[];
+  contracts: StudentContract[];
   previewBar?: ReactNode;
   onToggleAssignment: (item: Assignment) => void;
   onConfirmLesson: (lesson: AlunoLesson, confirmation: "confirmado" | "nao_vai") => void;
+  onAcceptContract: (contract: StudentContract) => void;
 }) {
   const [tab, setTab] = useState<AlunoTab>("aulas");
   const [searchMaterial, setSearchMaterial] = useState("");
+  const [activeContractModal, setActiveContractModal] = useState<StudentContract | null>(null);
+  const pendingContract = contracts.find((c) => c.status === "pendente") ?? null;
+  const latestContract = contracts[0] ?? null;
   const qc = useQueryClient();
   const nav = useNavigate();
 
@@ -453,6 +493,26 @@ function AlunoPortalView({
         </header>
 
         <main className="mx-auto max-w-4xl px-4 py-6 lg:px-8">
+          {pendingContract && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-accent/50 bg-accent/10 p-4 shadow-[var(--shadow-xs)]">
+              <div className="flex items-center gap-3">
+                <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
+                  <FileText className="size-4" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold">Contrato disponível para confirmação</p>
+                  <p className="text-xs text-muted-foreground">{pendingContract.title}</p>
+                </div>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setActiveContractModal(pendingContract)}
+              >
+                Ler e confirmar contrato
+              </Button>
+            </div>
+          )}
           <Tabs value={tab} onValueChange={(v) => setTab(v as AlunoTab)}>
             <TabsContent value="aulas" className="space-y-6">
               {/* Destaque da próxima aula */}
@@ -991,6 +1051,29 @@ function AlunoPortalView({
                 </div>
               )}
 
+              {latestContract && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm">
+                  <div>
+                    <span className="text-xs text-muted-foreground">Contrato de aulas</span>
+                    <p className="font-semibold">{latestContract.title}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {latestContract.status === "aceito" && latestContract.accepted_at
+                        ? `Confirmado em ${new Date(latestContract.accepted_at).toLocaleDateString("pt-BR")}`
+                        : "Aguardando sua confirmação"}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={latestContract.status === "pendente" ? "default" : "outline"}
+                    onClick={() => setActiveContractModal(latestContract)}
+                  >
+                    <FileText className="size-4" />
+                    {latestContract.status === "pendente" ? "Ler e confirmar" : "Ver contrato"}
+                  </Button>
+                </div>
+              )}
+
               {payments.length === 0 ? (
                 <div className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
                   Nenhum lançamento financeiro registrado ainda.
@@ -1058,6 +1141,54 @@ function AlunoPortalView({
           </button>
         ))}
       </nav>
+
+      <Dialog
+        open={Boolean(activeContractModal)}
+        onOpenChange={() => setActiveContractModal(null)}
+      >
+        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{activeContractModal?.title}</DialogTitle>
+          </DialogHeader>
+          <div className="whitespace-pre-line rounded-xl bg-muted/50 p-4 text-sm leading-relaxed">
+            {activeContractModal?.body}
+          </div>
+          <div className="rounded-xl border bg-white p-4 text-center text-zinc-900">
+            <img
+              src={assinaturaMarcelo}
+              alt="Assinatura de Marcelo Alexandre Valentim"
+              className="mx-auto h-14 w-auto object-contain mix-blend-multiply contrast-125"
+            />
+            <div className="mx-auto mt-1 h-px w-56 bg-zinc-300" />
+            <p className="mt-1.5 text-xs font-semibold">
+              IVEM — Instituto Valentim de Ensino Musical
+            </p>
+            <p className="text-[11px] text-zinc-600">
+              Marcelo Alexandre Valentim · OMB 75.324 · CPF 215.328.108-30
+            </p>
+          </div>
+          {activeContractModal?.status === "pendente" ? (
+            <Button
+              type="button"
+              className="w-full"
+              onClick={() => {
+                onAcceptContract(activeContractModal);
+                setActiveContractModal(null);
+              }}
+            >
+              <CheckCircle2 className="size-4" />
+              Li e confirmo o contrato
+            </Button>
+          ) : (
+            activeContractModal?.accepted_at && (
+              <p className="text-center text-xs text-emerald-700 dark:text-emerald-400">
+                Contrato confirmado em{" "}
+                {new Date(activeContractModal.accepted_at).toLocaleDateString("pt-BR")}
+              </p>
+            )
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

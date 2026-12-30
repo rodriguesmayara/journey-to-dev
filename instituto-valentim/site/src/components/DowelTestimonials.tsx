@@ -131,7 +131,7 @@ export function DowelTestimonials() {
               <figcaption className={styles.quem}>
                 <strong>{item.name}</strong>
                 <span className={styles.quemMeta}>
-                  <span>{item.username}</span>
+                  {item.username && <span>{item.username}</span>}
                   <span className={styles.cursoBadge}>{item.country}</span>
                 </span>
               </figcaption>

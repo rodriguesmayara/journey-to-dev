@@ -322,14 +322,14 @@ export const INSTITUTO_TESTIMONIALS = [
   },
   {
     name: "Aluna de Canto",
-    username: "@institutovalentimensinomusical",
+    username: "",
     body: "As aulas me ajudaram a destravar e perder a vergonha de cantar. Hoje me sinto muito mais confiante e segura.",
     country: "🎤 Canto",
     img: "/fotos/depoimentos/aluna-canto.jpg",
   },
   {
     name: "Aluno de Teclado",
-    username: "@institutovalentimensinomusical",
+    username: "",
     body: "As aulas são bem produtivas, descontraídas e muito boas para quem tá começando, no intermediário e avançado, tanto na teoria quanto na prática. Com exercícios simples, que fazem a maior diferença no aprendizado.",
     country: "🎹 Teclado",
     img: "/fotos/depoimentos/aluno-teclado.jpg",

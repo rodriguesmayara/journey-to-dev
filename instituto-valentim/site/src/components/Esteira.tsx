@@ -48,7 +48,9 @@ function EsteiraTestimonialCard({
         <StudentAvatar name={item.name} img={item.img} />
         <div className={styles.authorMeta}>
           <span className={styles.authorName}>{item.name}</span>
-          <span className={styles.handle}>{item.username}</span>
+          {item.username && (
+            <span className={styles.handle}>{item.username}</span>
+          )}
         </div>
         <span className={styles.coursePill}>{item.country}</span>
       </div>

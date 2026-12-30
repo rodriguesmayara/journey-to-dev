@@ -341,6 +341,13 @@ export const INSTITUTO_TESTIMONIALS = [
     country: "🎼 Partituras & Música",
     img: "/fotos/depoimentos/ray.jpg",
   },
+  {
+    name: "Ana Beatriz",
+    username: "@ana_beatrix.tris",
+    body: "As aulas me ajudaram a destravar várias dúvidas que eu tinha há muito tempo, e o carinho e a paciência fazem toda a diferença no aprendizado.",
+    country: "🎵 Aluna IVEM",
+    img: "/fotos/depoimentos/ana-beatriz.jpg",
+  },
 ];
 
 export const HOME_TESTIMONIAL_CARDS = [
@@ -357,6 +364,10 @@ export const HOME_TESTIMONIAL_CARDS = [
     body: "O que mais me marcou nas aulas foi o formato de aprendizado, sempre com um clima leve, descontraído e cheio de risadas.",
   },
   {
+    ...INSTITUTO_TESTIMONIALS[4],
+    body: "As aulas me ajudaram a destravar várias dúvidas que eu tinha há muito tempo...",
+  },
+  {
     ...INSTITUTO_TESTIMONIALS[2],
     body: "As aulas são bem produtivas, descontraídas e muito boas para quem tá começando, no intermediário e avançado...",
   },
@@ -371,6 +382,10 @@ export const HOME_TESTIMONIAL_CARDS = [
   {
     ...INSTITUTO_TESTIMONIALS[3],
     body: "Aprendi a importância de realmente ler e interpretar as partituras, em vez de simplesmente decorar as músicas.",
+  },
+  {
+    ...INSTITUTO_TESTIMONIALS[4],
+    body: "...e o carinho e a paciência fazem toda a diferença no aprendizado.",
   },
   {
     ...INSTITUTO_TESTIMONIALS[2],

@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Instagram, KeyRound, MessageCircle } from "lucide-react";
+import { Instagram, KeyRound, Mail, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { getMyRole } from "@/lib/data";
 import { Button } from "@/components/ui/button";
@@ -219,6 +219,15 @@ function AuthPage() {
                 >
                   <Instagram className="size-4" />
                   Instagram
+                </a>
+              </Button>
+              <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+                <a
+                  href="mailto:institutovalentim@gmail.com"
+                  aria-label="E-mail do Instituto Valentim: institutovalentim@gmail.com"
+                >
+                  <Mail className="size-4" />
+                  institutovalentim@gmail.com
                 </a>
               </Button>
             </div>

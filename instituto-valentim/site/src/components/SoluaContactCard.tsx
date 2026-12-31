@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { ArrowUpRight, Check, ChevronDown } from "lucide-react";
+import { ArrowUpRight, Check, ChevronDown, Mail } from "lucide-react";
 import { COURSES, SITE_CONFIG, getWhatsAppUrl } from "@/data/instituto";
 import { InstagramIcon, WhatsAppIcon } from "@/components/SocialIcons";
 import styles from "./SoluaContactCard.module.css";
@@ -121,6 +121,16 @@ export function SoluaContactCard() {
               <span className="inline-flex items-center gap-2">
                 <InstagramIcon className="h-4 w-4" />
                 <span>Instagram · {SITE_CONFIG.instagramHandle}</span>
+              </span>
+              <ArrowUpRight className="h-4 w-4" />
+            </a>
+            <a
+              href={`mailto:${SITE_CONFIG.email}`}
+              className="pill-btn pill-btn-dark justify-between"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Mail className="h-4 w-4 text-[var(--destaque)]" />
+                <span>{SITE_CONFIG.email}</span>
               </span>
               <ArrowUpRight className="h-4 w-4" />
             </a>

@@ -34,8 +34,9 @@ export const SITE_CONFIG = {
   whatsappDisplay: "(11) 96689-9665",
   instagramHandle: "@institutovalentimensinomusical",
   instagramUrl: "https://www.instagram.com/institutovalentimensinomusical/",
-  emailPlaceholder: "ma_teclado@hotmail.com",
-  domainPlaceholder: "https://institutovalentim.com.br",
+  email: "institutovalentim@gmail.com",
+  emailPlaceholder: "institutovalentim@gmail.com",
+  domainPlaceholder: "https://www.institutovalentim.mus.br",
 };
 
 export function getWhatsAppUrl(customMessage?: string): string {

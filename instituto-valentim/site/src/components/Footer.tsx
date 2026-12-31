@@ -96,6 +96,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
       { label: "Agendar conversa", href: "/contato" },
       { label: "WhatsApp", href: getWhatsAppUrl() },
       { label: "Instagram", href: SITE_CONFIG.instagramUrl },
+      { label: SITE_CONFIG.email, href: `mailto:${SITE_CONFIG.email}` },
     ],
   },
 ];

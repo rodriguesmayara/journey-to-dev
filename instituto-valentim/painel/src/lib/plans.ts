@@ -72,6 +72,18 @@ export function coversMonth(
   return true;
 }
 
+/** Resolves effective payment link: individual student link overrides plan default. */
+export function resolvePaymentLink(
+  student: { payment_link?: string | null; plan_type: string } | null | undefined,
+  planLinks: ReadonlyArray<{ plan_type: string; payment_link: string }> = [],
+): string | null {
+  if (!student) return null;
+  const individual = student.payment_link?.trim();
+  if (individual) return individual;
+  const byPlan = planLinks.find((item) => item.plan_type === student.plan_type)?.payment_link?.trim();
+  return byPlan || null;
+}
+
 /** Renewal warning for the final contracted month, not the expiry month. */
 export function needsRenewalInMonth(
   s: S & { plan_start?: string | null; plan_expires?: string | null },

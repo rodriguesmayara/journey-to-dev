@@ -322,6 +322,27 @@ export type Database = {
           },
         ]
       }
+      plan_payment_links: {
+        Row: {
+          owner_id: string
+          payment_link: string
+          plan_type: string
+          updated_at: string
+        }
+        Insert: {
+          owner_id?: string
+          payment_link?: string
+          plan_type: string
+          updated_at?: string
+        }
+        Update: {
+          owner_id?: string
+          payment_link?: string
+          plan_type?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       students: {
         Row: {
           active: boolean
@@ -336,6 +357,7 @@ export type Database = {
           notes: string
           owner_id: string
           payment_day: number | null
+          payment_link: string | null
           phone: string
           photo_url: string | null
           plan_expires: string | null
@@ -358,6 +380,7 @@ export type Database = {
           notes?: string
           owner_id?: string
           payment_day?: number | null
+          payment_link?: string | null
           phone?: string
           photo_url?: string | null
           plan_expires?: string | null
@@ -379,6 +402,7 @@ export type Database = {
           notes?: string
           owner_id?: string
           payment_day?: number | null
+          payment_link?: string | null
           phone?: string
           photo_url?: string | null
           plan_expires?: string | null
@@ -404,6 +428,10 @@ export type Database = {
       }
       confirm_my_lesson: {
         Args: { p_lesson_id: string; p_confirmation: string }
+        Returns: undefined
+      }
+      set_my_photo_url: {
+        Args: { new_photo_url: string | null }
         Returns: undefined
       }
       get_my_lessons: {

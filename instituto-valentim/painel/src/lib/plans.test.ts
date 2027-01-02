@@ -94,8 +94,35 @@ describe("renewal priority", () => {
   });
 });
 
-import { planExpiry as _pe } from "./plans";
+import { planExpiry as _pe, resolvePaymentLink } from "./plans";
 describe("planExpiry end of month", () => {
   it("31/jan + 1 mês = 28/fev", () => expect(_pe("2026-01-31", "mensal")).toBe("2026-02-28"));
   it("31/mar + 1 mês = 30/abr", () => expect(_pe("2026-03-31", "mensal")).toBe("2026-04-30"));
+});
+
+describe("resolvePaymentLink", () => {
+  const planLinks = [
+    { plan_type: "mensal", payment_link: "https://pay.infinitepay.io/mensal" },
+    { plan_type: "trimestral", payment_link: "  " },
+  ];
+
+  it("prioriza o link individual do aluno sobre o link do plano", () => {
+    expect(
+      resolvePaymentLink(
+        { plan_type: "mensal", payment_link: "https://pay.infinitepay.io/aluno-1" },
+        planLinks,
+      ),
+    ).toBe("https://pay.infinitepay.io/aluno-1");
+  });
+
+  it("usa o link do plano quando o aluno não tem link individual", () => {
+    expect(resolvePaymentLink({ plan_type: "mensal", payment_link: null }, planLinks)).toBe(
+      "https://pay.infinitepay.io/mensal",
+    );
+  });
+
+  it("retorna null quando nenhum link está configurado", () => {
+    expect(resolvePaymentLink({ plan_type: "trimestral", payment_link: "" }, planLinks)).toBeNull();
+    expect(resolvePaymentLink(null, planLinks)).toBeNull();
+  });
 });

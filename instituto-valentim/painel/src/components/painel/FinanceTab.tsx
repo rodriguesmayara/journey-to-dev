@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { MENTORING_PRICE } from "@/lib/plans";
+import { useQuery } from "@tanstack/react-query";
+import { MENTORING_PRICE, PLANS, resolvePaymentLink, type PlanType } from "@/lib/plans";
 import { toast } from "sonner";
 import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Link2,
   MessageCircle,
   Plus,
   Printer,
@@ -25,7 +27,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { brl, useSave, type Payment, type Student } from "@/lib/data";
+import {
+  brl,
+  planPaymentLinksQuery,
+  useSave,
+  type Payment,
+  type PlanPaymentLink,
+  type Student,
+} from "@/lib/data";
 import { coversMonth, isRegular } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +52,9 @@ export function FinanceTab({ students, payments }: { students: Student[]; paymen
     return new Date(d.getFullYear(), d.getMonth(), 1);
   });
   const [adding, setAdding] = useState(false);
+  const [editingPlanLinks, setEditingPlanLinks] = useState(false);
+  const { data: planLinks = [] } = useQuery(planPaymentLinksQuery);
+  const studentOf = (id: string | null) => students.find((s) => s.id === id) ?? null;
   const prefix = iso(month).slice(0, 7);
   const rows = payments
     .filter((p) => p.due_date.startsWith(prefix))
@@ -127,6 +139,10 @@ export function FinanceTab({ students, payments }: { students: Student[]; paymen
               Gerar mensalidades ({missing.length})
             </Button>
           )}
+          <Button variant="outline" onClick={() => setEditingPlanLinks(true)}>
+            <Link2 className="size-4" />
+            Links por plano
+          </Button>
           <Button asChild variant="outline">
             <Link to="/fechamento" search={{ mes: prefix }}>
               <Printer className="size-4" />
@@ -184,7 +200,16 @@ export function FinanceTab({ students, payments }: { students: Student[]; paymen
                       rel="noreferrer"
                       href={whatsappLink(
                         phone(p.student_id),
-                        chargeText(name(p.student_id), Number(p.amount), p.due_date, today),
+                        (() => {
+                          const base = chargeText(
+                            name(p.student_id),
+                            Number(p.amount),
+                            p.due_date,
+                            today,
+                          );
+                          const link = resolvePaymentLink(studentOf(p.student_id), planLinks);
+                          return link ? `${base}\n\nLink para pagamento: ${link}` : base;
+                        })(),
                       )}
                     >
                       <MessageCircle className="size-4" />
@@ -206,6 +231,12 @@ export function FinanceTab({ students, payments }: { students: Student[]; paymen
           )}
         </ul>
       </div>
+      {editingPlanLinks && (
+        <PlanPaymentLinksDialog
+          initial={planLinks}
+          onClose={() => setEditingPlanLinks(false)}
+        />
+      )}
       {adding && (
         <PaymentForm
           students={students}
@@ -340,6 +371,85 @@ function PaymentForm({
           </label>
           <Button className="w-full" disabled={save.isPending}>
             Salvar
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const PLAN_KEYS = (Object.keys(PLANS) as PlanType[]).filter((key) => key !== "nenhum");
+
+function PlanPaymentLinksDialog({
+  initial,
+  onClose,
+}: {
+  initial: PlanPaymentLink[];
+  onClose: () => void;
+}) {
+  const [links, setLinks] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      PLAN_KEYS.map((key) => [
+        key,
+        initial.find((item) => item.plan_type === key)?.payment_link ?? "",
+      ]),
+    ),
+  );
+
+  const save = useSave<void>("plan-payment-links", async () => {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) throw new Error("Sessão expirada");
+
+    const rows = PLAN_KEYS.map((plan_type) => ({
+      owner_id: user.id,
+      plan_type,
+      payment_link: (links[plan_type] ?? "").trim(),
+      updated_at: new Date().toISOString(),
+    }));
+    return supabase.from("plan_payment_links").upsert(rows, { onConflict: "owner_id,plan_type" });
+  });
+
+  return (
+    <Dialog open onOpenChange={onClose}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Links de pagamento por plano (InfinitePay)</DialogTitle>
+        </DialogHeader>
+        <p className="text-xs text-muted-foreground">
+          Cole aqui o link de assinatura/recorrência de cada plano. Alunos sem link individual
+          receberão automaticamente o link do plano deles.
+        </p>
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate(undefined, {
+              onSuccess: () => {
+                toast.success("Links dos planos salvos");
+                onClose();
+              },
+              onError: () => toast.error("Não foi possível salvar os links"),
+            });
+          }}
+        >
+          {PLAN_KEYS.map((key) => (
+            <div key={key} className="space-y-1">
+              <Label htmlFor={`plan-link-${key}`}>
+                {PLANS[key].label} ({brl(PLANS[key].price)}/mês)
+              </Label>
+              <Input
+                id={`plan-link-${key}`}
+                type="url"
+                placeholder="https://..."
+                value={links[key] ?? ""}
+                onChange={(e) => setLinks((prev) => ({ ...prev, [key]: e.target.value }))}
+              />
+            </div>
+          ))}
+          <Button className="w-full" disabled={save.isPending}>
+            {save.isPending ? "Salvando…" : "Salvar links"}
           </Button>
         </form>
       </DialogContent>

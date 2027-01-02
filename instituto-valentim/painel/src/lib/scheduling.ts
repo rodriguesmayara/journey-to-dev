@@ -32,6 +32,21 @@ export function lessonOccurrences(date: string, time: string, repeat: number) {
   return Array.from({ length: repeat }, (_, index) => addDays(base, index * 7).toISOString());
 }
 
+/** Future scheduled lessons of a student from `fromDate` (inclusive, strictly after `now`). */
+export function upcomingScheduledLessons<
+  T extends Pick<Lesson, "id" | "starts_at" | "status" | "duration_min"> & { student_id: string },
+>(lessons: T[], studentId: string, fromDate: string, now = new Date()): T[] {
+  const cutoff = Math.max(now.getTime(), startOfDay(new Date(`${fromDate}T12:00`)).getTime());
+  return lessons
+    .filter(
+      (lesson) =>
+        lesson.student_id === studentId &&
+        lesson.status === "agendada" &&
+        new Date(lesson.starts_at).getTime() >= cutoff,
+    )
+    .sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+}
+
 export function historyDays(date: string, mode: "day" | "week") {
   const selected = new Date(`${date}T12:00`);
   const start = mode === "week" ? startOfWeek(selected, { weekStartsOn: 1 }) : startOfDay(selected);

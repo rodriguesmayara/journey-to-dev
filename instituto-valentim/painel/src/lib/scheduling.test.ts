@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { format } from "date-fns";
-import { historyDays, lessonOccurrences, previousWeek, scheduleConflict } from "./scheduling";
+import {
+  historyDays,
+  lessonOccurrences,
+  previousWeek,
+  scheduleConflict,
+  upcomingScheduledLessons,
+} from "./scheduling";
 
 const lesson = {
   id: "aula",
@@ -77,5 +83,63 @@ describe("aulas em grupo", () => {
     expect(scheduleConflict([turma], "2026-11-11T10:20:00Z", 50, undefined, g("g2"))?.id).toBe(
       "aula",
     );
+  });
+});
+
+describe("troca de horário recorrente", () => {
+  const now = new Date("2026-11-11T12:00:00");
+  const sample = [
+    {
+      id: "passada",
+      student_id: "s1",
+      starts_at: "2026-11-04T14:00:00",
+      duration_min: 50,
+      status: "presente" as const,
+    },
+    {
+      id: "hoje-cedo",
+      student_id: "s1",
+      starts_at: "2026-11-11T09:00:00",
+      duration_min: 50,
+      status: "agendada" as const,
+    },
+    {
+      id: "futura-1",
+      student_id: "s1",
+      starts_at: "2026-11-11T15:00:00",
+      duration_min: 50,
+      status: "agendada" as const,
+    },
+    {
+      id: "futura-cancelada",
+      student_id: "s1",
+      starts_at: "2026-11-18T15:00:00",
+      duration_min: 50,
+      status: "cancelada" as const,
+    },
+    {
+      id: "futura-outro-aluno",
+      student_id: "s2",
+      starts_at: "2026-11-18T16:00:00",
+      duration_min: 50,
+      status: "agendada" as const,
+    },
+    {
+      id: "futura-2",
+      student_id: "s1",
+      starts_at: "2026-11-25T15:00:00",
+      duration_min: 50,
+      status: "agendada" as const,
+    },
+  ];
+
+  it("seleciona apenas aulas futuras agendadas do aluno a partir da data", () => {
+    expect(upcomingScheduledLessons(sample, "s1", "2026-11-11", now).map((l) => l.id)).toEqual([
+      "futura-1",
+      "futura-2",
+    ]);
+    expect(upcomingScheduledLessons(sample, "s1", "2026-11-18", now).map((l) => l.id)).toEqual([
+      "futura-2",
+    ]);
   });
 });

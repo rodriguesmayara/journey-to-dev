@@ -42,6 +42,28 @@ export function initials(name: string) {
   return (first + last).toUpperCase();
 }
 
+/** Resizes an image file in the browser so avatars stay lightweight (~30-80 KB). */
+export async function resizeAvatarImage(file: File, maxSize = 320): Promise<Blob> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, maxSize / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+
+    const toBlob = (type: string) =>
+      new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, 0.82));
+    return (await toBlob("image/webp")) ?? (await toBlob("image/jpeg")) ?? file;
+  } finally {
+    bitmap.close();
+  }
+}
+
 /** Round student avatar: photo when available, colored initials otherwise. */
 export function StudentAvatar({
   name,

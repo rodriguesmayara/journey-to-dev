@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 export type Student = Database["public"]["Tables"]["students"]["Row"];
+export type PlanPaymentLink = Database["public"]["Tables"]["plan_payment_links"]["Row"];
 export type Lesson = Database["public"]["Tables"]["lessons"]["Row"];
 export type Availability = Database["public"]["Tables"]["availability"]["Row"];
 export type LessonStatus = Database["public"]["Enums"]["lesson_status"];
@@ -19,6 +20,15 @@ export async function getMyRole(): Promise<UserRole | null> {
   if (data === "professor" || data === "aluno") return data;
   return null;
 }
+
+export const planPaymentLinksQuery = queryOptions({
+  queryKey: ["plan-payment-links"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("plan_payment_links").select("*");
+    if (error) throw error;
+    return data;
+  },
+});
 
 export const studentsQuery = queryOptions({
   queryKey: ["students"],

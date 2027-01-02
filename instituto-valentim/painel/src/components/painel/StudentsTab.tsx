@@ -63,6 +63,7 @@ import {
   type PlanType,
 } from "@/lib/plans";
 import { StudentAvatar } from "@/lib/avatar";
+import { RescheduleSeriesDialog } from "./RescheduleSeriesDialog";
 
 const instr = (s: Student) => (s.instruments?.length ? s.instruments.join(", ") : s.instrument);
 const fmtDate = (d: string | null) =>
@@ -160,6 +161,8 @@ export function StudentsTab({ students, lessons }: { students: Student[]; lesson
         <StudentDetail
           student={current}
           lessons={lessons.filter((l) => l.student_id === current.id)}
+          allLessons={lessons}
+          students={students}
           onEdit={() => setEditing(current)}
         />
       ) : (
@@ -173,10 +176,14 @@ export function StudentsTab({ students, lessons }: { students: Student[]; lesson
 function StudentDetail({
   student,
   lessons,
+  allLessons,
+  students,
   onEdit,
 }: {
   student: Student;
   lessons: Lesson[];
+  allLessons: Lesson[];
+  students: Student[];
   onEdit: () => void;
 }) {
   const past = lessons.filter(
@@ -297,6 +304,11 @@ function StudentDetail({
                 Lembrar aula
               </Button>
             )}
+            <RescheduleSeriesDialog
+              student={student}
+              allLessons={allLessons}
+              students={students}
+            />
             <Button variant="outline" size="sm" onClick={onEdit}>
               <Pencil className="size-4" />
               Editar
@@ -489,6 +501,7 @@ function StudentForm({ initial, onClose }: { initial: Partial<Student>; onClose:
       plan_value: Number(f.plan_value) || 0,
       mentoring: f.mentoring ?? "nao",
       payment_day: f.payment_day ? Math.min(31, Math.max(1, Number(f.payment_day))) : null,
+      payment_link: (f.payment_link ?? "").trim() || null,
       photo_url,
     };
     return f.id
@@ -717,6 +730,21 @@ function StudentForm({ initial, onClose }: { initial: Partial<Student>; onClose:
                 </div>
               </div>
             )}
+            <div className="space-y-1.5">
+              <Label htmlFor="student-payment-link">
+                Link de pagamento individual (InfinitePay, opcional)
+              </Label>
+              <Input
+                id="student-payment-link"
+                type="url"
+                placeholder="https://..."
+                value={f.payment_link ?? ""}
+                onChange={set("payment_link")}
+              />
+              <p className="text-xs text-muted-foreground">
+                Se vazio, o aluno usa o link padrão configurado para o plano dele.
+              </p>
+            </div>
           </div>
           <div className="space-y-1.5">
             <Label>Mentoria e assessoria</Label>

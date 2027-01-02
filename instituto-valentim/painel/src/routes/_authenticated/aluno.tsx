@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useMemo, useState, type ReactNode } from "react";
+import { useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
   CalendarDays,
+  Camera,
   CheckCircle2,
   Circle,
   Clock,
@@ -35,6 +36,7 @@ import {
   myStudentLessonsQuery,
   myStudentProfileQuery,
   paymentsQuery,
+  planPaymentLinksQuery,
   studentContractsQuery,
   studentsQuery,
   useSave,
@@ -44,8 +46,8 @@ import {
   type Student,
   type StudentContract,
 } from "@/lib/data";
-import { PLANS, type PlanType } from "@/lib/plans";
-import { StudentAvatar } from "@/lib/avatar";
+import { PLANS, resolvePaymentLink, type PlanType } from "@/lib/plans";
+import { resizeAvatarImage, StudentAvatar } from "@/lib/avatar";
 import { InstituteSiteBanner } from "@/components/InstituteSiteBanner";
 import { MetronomeTool } from "@/components/aluno/MetronomeTool";
 import { Badge } from "@/components/ui/badge";
@@ -371,6 +373,11 @@ function AlunoPortalView({
 
   const pendingAssignments = assignments.filter((a) => !a.completed);
   const completedAssignmentsCount = assignments.length - pendingAssignments.length;
+  const { data: planLinks = [] } = useQuery(planPaymentLinksQuery);
+  const paymentLink = useMemo(
+    () => resolvePaymentLink(student, planLinks),
+    [student, planLinks],
+  );
   const openPayments = useMemo(() => payments.filter((p) => !p.paid_at), [payments]);
   const nextOpenPayment = openPayments[0] ?? null;
   const latestSharedNoteLesson = useMemo(
@@ -454,10 +461,9 @@ function AlunoPortalView({
         {previewBar}
         <header className="sticky top-0 z-20 flex items-center justify-between border-b bg-background/90 px-4 py-3 backdrop-blur lg:px-8">
           <div className="flex items-center gap-3">
-            <StudentAvatar
-              name={student?.name ?? "Aluno"}
-              path={student?.photo_url ?? null}
-              className="size-10"
+            <StudentSelfAvatar
+              student={student}
+              canEdit={!previewBar && Boolean(student?.id)}
             />
             <div>
               <h1 className="font-display text-lg font-bold leading-tight">
@@ -1051,6 +1057,26 @@ function AlunoPortalView({
                 </div>
               )}
 
+              {paymentLink && (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/25 bg-primary/5 p-4 text-sm">
+                  <div>
+                    <span className="text-xs font-medium text-primary">Pagamento recorrente</span>
+                    <p className="font-semibold">
+                      Pague ou assine sua mensalidade pela InfinitePay
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Cartão de crédito recorrente ou Pix conforme opções do link.
+                    </p>
+                  </div>
+                  <Button asChild size="sm">
+                    <a href={paymentLink} target="_blank" rel="noopener noreferrer">
+                      <ExternalLink className="size-4" />
+                      Abrir link de pagamento
+                    </a>
+                  </Button>
+                </div>
+              )}
+
               {latestContract && (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4 text-sm">
                   <div>
@@ -1189,6 +1215,106 @@ function AlunoPortalView({
           )}
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+function StudentSelfAvatar({
+  student,
+  canEdit,
+}: {
+  student: Student | null;
+  canEdit: boolean;
+}) {
+  const qc = useQueryClient();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [uploading, setUploading] = useState(false);
+
+  if (!canEdit || !student) {
+    return (
+      <StudentAvatar
+        name={student?.name ?? "Aluno"}
+        path={student?.photo_url ?? null}
+        className="size-10"
+      />
+    );
+  }
+
+  async function onPickFile(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !student) return;
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("A imagem deve ter no máximo 10 MB.");
+      return;
+    }
+
+    setUploading(true);
+    try {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) throw new Error("Sessão expirada");
+
+      const optimized = await resizeAvatarImage(file, 320);
+      const ext = optimized.type === "image/webp" ? "webp" : "jpg";
+      const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(path, optimized, { contentType: optimized.type || "image/jpeg" });
+      if (uploadError) throw uploadError;
+
+      const { error: rpcError } = await supabase.rpc("set_my_photo_url", {
+        new_photo_url: path,
+      });
+      if (rpcError) {
+        await supabase.storage.from("avatars").remove([path]);
+        throw rpcError;
+      }
+
+      if (student.photo_url && student.photo_url.startsWith(`${user.id}/`)) {
+        await supabase.storage.from("avatars").remove([student.photo_url]);
+      }
+
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["my-student-profile"] }),
+        qc.invalidateQueries({ queryKey: ["students"] }),
+      ]);
+      toast.success("Foto de perfil atualizada!");
+    } catch {
+      toast.error("Não foi possível atualizar a foto agora.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="relative">
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={onPickFile}
+      />
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => inputRef.current?.click()}
+        className="group relative rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label="Trocar foto de perfil"
+        title="Trocar foto de perfil"
+      >
+        <StudentAvatar
+          name={student.name}
+          path={student.photo_url}
+          className={uploading ? "size-10 opacity-60" : "size-10"}
+        />
+        <span className="absolute -bottom-0.5 -right-0.5 flex size-4 items-center justify-center rounded-full border border-background bg-primary text-primary-foreground shadow-sm transition group-hover:scale-110">
+          <Camera className="size-2.5" />
+        </span>
+      </button>
     </div>
   );
 }
